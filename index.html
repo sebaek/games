@@ -173,6 +173,7 @@
   2) 아래 GAMES 배열에서 해당 게임의 status를 'ready'로 바꾸거나 새 항목을 추가합니다.
 */
 const GAMES = [
+  { id: 'gomoku',      title: '온라인 오목',   desc: '초대 링크 하나로 친구와 실시간 대국! 한 기기 2인 대전도 돼요.', genre: '대전',  controls: '클릭·탭', status: 'ready', color: '#e8bf74', icon: 'gomoku' },
   { id: '2048',        title: '2048',        desc: '같은 숫자 타일을 밀어서 합치고 2048을 만들어 보세요.', genre: '퍼즐',  controls: '방향키·스와이프', status: 'ready', color: '#f2b179', icon: 'grid' },
   { id: 'snake',       title: '뱀 게임',      desc: '먹이를 먹을수록 길어지는 뱀. 벽과 내 몸에 부딪히지 마세요.', genre: '아케이드', controls: '방향키·스와이프', status: 'ready', color: '#4fe3a1', icon: 'snake' },
   { id: 'minesweeper', title: '지뢰찾기',     desc: '숫자 힌트로 지뢰의 위치를 추리해 모든 안전한 칸을 여세요.', genre: '퍼즐',  controls: '클릭·길게 누르기', status: 'soon', color: '#7aa2ff', icon: 'mine' },
@@ -184,6 +185,7 @@ const GAMES = [
 ];
 
 const ICONS = {
+  gomoku: c => `<rect x="8" y="8" width="84" height="84" rx="8" fill="${c}"/><g stroke="#6b4a1e" stroke-width="2"><path d="M22 22v56M40 22v56M58 22v56M76 22v56M22 22h54M22 40h54M22 58h54M22 76h54"/></g><circle cx="40" cy="40" r="9" fill="#111"/><circle cx="58" cy="58" r="9" fill="#111"/><circle cx="58" cy="40" r="9" fill="#f4f5fa"/><circle cx="76" cy="76" r="9" fill="#111"/><circle cx="40" cy="58" r="9" fill="#f4f5fa"/>`,
   grid:   c => `<rect x="8" y="8" width="38" height="38" rx="6" fill="${c}"/><rect x="54" y="8" width="38" height="38" rx="6" fill="${c}" opacity=".55"/><rect x="8" y="54" width="38" height="38" rx="6" fill="${c}" opacity=".55"/><rect x="54" y="54" width="38" height="38" rx="6" fill="${c}"/><text x="73" y="78" font-size="12" font-weight="800" text-anchor="middle" fill="#1b2040">2048</text>`,
   snake:  c => `<path d="M14 80 H50 V50 H80 V20" stroke="${c}" stroke-width="14" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="80" cy="20" r="3" fill="#1b2040"/><rect x="22" y="22" width="12" height="12" rx="3" fill="#ff5d8f"/>`,
   mine:   c => `<circle cx="50" cy="52" r="24" fill="${c}"/><g stroke="${c}" stroke-width="7" stroke-linecap="round"><path d="M50 16v12M50 76v12M14 52h12M74 52h12M25 27l8 8M67 69l8 8M25 77l8-8M67 35l8-8"/></g><circle cx="42" cy="44" r="6" fill="#fff" opacity=".7"/>`,

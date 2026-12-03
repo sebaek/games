@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>뱀 게임 · SEBAEK GAMES</title>
+<meta name="description" content="먹이를 먹을수록 길어지는 클래식 뱀 게임">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap">
+<style>
+  :root {
+    --bg: #0e1020; --bg2: #161a33; --line: #2c335e;
+    --text: #e9ecff; --muted: #9aa3d6; --accent: #ffcc33; --accent2: #ff5d8f; --ok: #4fe3a1;
+    --size: min(92vw, 440px, calc(100vh - 300px));
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Pretendard", system-ui, -apple-system, sans-serif;
+    background: var(--bg); color: var(--text);
+    min-height: 100vh; display: flex; flex-direction: column; align-items: center;
+    -webkit-user-select: none; user-select: none;
+  }
+  body::before {
+    content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background-image: linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px),
+                      linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px);
+    background-size: 32px 32px;
+  }
+  .wrap { width: max(var(--size), min(92vw, 340px)); padding: 20px 0 40px; }
+  .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+  .back { color: var(--muted); text-decoration: none; font-size: 14px; }
+  .back:hover { color: var(--text); }
+  .logo { font-family: "Press Start 2P", monospace; font-size: 11px; color: var(--accent); }
+
+  .head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; gap: 10px; }
+  h1 {
+    font-family: "Press Start 2P", monospace; font-size: clamp(24px, 8vw, 38px);
+    color: var(--ok); text-shadow: 3px 3px 0 var(--accent2);
+  }
+  .scores { display: flex; gap: 8px; }
+  .score {
+    min-width: 70px; text-align: center;
+    background: var(--bg2); border: 1px solid var(--line); border-radius: 10px; padding: 6px 12px;
+  }
+  .score small { display: block; font-size: 11px; color: var(--muted); letter-spacing: 1px; }
+  .score b { font-size: 20px; }
+
+  .bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; gap: 10px; }
+  .level { color: var(--muted); font-size: 14px; }
+  .level b { color: var(--accent); }
+  .btns { display: flex; gap: 8px; }
+  button {
+    font: inherit; font-weight: 700; font-size: 14px; cursor: pointer; border: none;
+    border-radius: 9px; padding: 9px 14px; transition: transform .08s, box-shadow .08s;
+  }
+  .primary { background: var(--accent); color: #1a1400; box-shadow: 0 4px 0 #b38a00; }
+  .primary:active { transform: translateY(4px); box-shadow: none; }
+  .ghost { background: var(--bg2); color: var(--text); border: 1px solid var(--line); }
+
+  .stage { position: relative; width: var(--size); height: var(--size); margin: 0 auto; touch-action: none; }
+  canvas { width: 100%; height: 100%; display: block; border-radius: 14px; border: 1px solid var(--line); }
+
+  .overlay {
+    position: absolute; inset: 0; border-radius: 14px;
+    background: rgba(14,16,32,.8); backdrop-filter: blur(2px);
+    display: none; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+    text-align: center; padding: 20px;
+  }
+  .overlay.show { display: flex; animation: fade .3s ease; }
+  .overlay h2 { font-family: "Press Start 2P", monospace; font-size: clamp(16px, 5vw, 24px); line-height: 1.5; }
+  .overlay p { color: var(--muted); line-height: 1.6; }
+  .overlay p b { color: var(--text); }
+  @keyframes fade { from { opacity: 0; } }
+
+  .pad { display: none; margin: 18px auto 0; width: 180px; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .pad button { height: 54px; font-size: 20px; padding: 0; background: var(--bg2); color: var(--text); border: 1px solid var(--line); }
+  .pad button:active { background: var(--line); }
+  .pad .u { grid-column: 2; } .pad .l { grid-column: 1; grid-row: 2; }
+  .pad .d { grid-column: 2; grid-row: 2; } .pad .r { grid-column: 3; grid-row: 2; }
+  @media (pointer: coarse) { .pad { display: grid; } }
+
+  .help { margin-top: 18px; color: var(--muted); font-size: 14px; line-height: 1.7; }
+  .help b { color: var(--text); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="back" href="../">← 게임 목록</a>
+    <span class="logo">SEBAEK.GAMES</span>
+  </div>
+
+  <div class="head">
+    <h1>SNAKE</h1>
+    <div class="scores">
+      <div class="score"><small>SCORE</small><b id="score">0</b></div>
+      <div class="score"><small>BEST</small><b id="best">0</b></div>
+    </div>
+  </div>
+
+  <div class="bar">
+    <span class="level">속도 <b id="level">1</b>단계</span>
+    <div class="btns">
+      <button class="ghost" id="pauseBtn">일시정지</button>
+      <button class="primary" id="restart">새 게임</button>
+    </div>
+  </div>
+
+  <div class="stage" id="stage">
+    <canvas id="cv"></canvas>
+    <div class="overlay show" id="overlay">
+      <h2 id="ovTitle" style="color: var(--ok)">READY?</h2>
+      <p id="ovText">방향키나 스와이프로 시작하세요</p>
+      <div class="btns" id="ovBtns"></div>
+    </div>
+  </div>
+
+  <div class="pad" id="pad">
+    <button class="u" data-d="up" aria-label="위">▲</button>
+    <button class="l" data-d="left" aria-label="왼쪽">◀</button>
+    <button class="d" data-d="down" aria-label="아래">▼</button>
+    <button class="r" data-d="right" aria-label="오른쪽">▶</button>
+  </div>
+
+  <p class="help">
+    <b>조작법</b> · <b>방향키/WASD</b> 또는 <b>스와이프</b>로 방향을 바꾸고, <b>스페이스/P</b>로 일시정지해요.
+    먹이를 먹을수록 길어지고 빨라집니다. 벽이나 자기 몸에 부딪히면 끝!
+    가끔 나타나는 <b style="color: var(--accent)">황금 먹이</b>는 사라지기 전에 먹으면 보너스 점수예요.
+  </p>
+</div>
+
+<script>
+(() => {
+  const COLS = 20, ROWS = 20;
+  const cv = document.getElementById('cv');
+  const ctx = cv.getContext('2d');
+  const overlay = document.getElementById('overlay');
+  const $ = id => document.getElementById(id);
+
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch {} },
+  };
+
+  let snake, dir, queue, food, bonus, score, best = +store.get('snake-best') || 0;
+  let state = 'ready';            // ready | play | pause | over
+  let stepMs, acc = 0, last = 0, eaten = 0, cell = 20, particles = [];
+
+  // ---------- 캔버스 크기 (고해상도 대응) ----------
+  function resize() {
+    const rect = cv.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    cv.width = Math.round(rect.width * dpr);
+    cv.height = Math.round(rect.height * dpr);
+    cell = cv.width / COLS;
+    draw();
+  }
+  window.addEventListener('resize', resize);
+
+  // ---------- 게임 상태 ----------
+  function reset() {
+    const mid = Math.floor(ROWS / 2);
+    snake = [{ x: 6, y: mid }, { x: 5, y: mid }, { x: 4, y: mid }];
+    dir = { x: 1, y: 0 };
+    queue = [];
+    score = 0; eaten = 0; stepMs = 140; bonus = null; particles = [];
+    placeFood();
+    updateHud();
+  }
+
+  function freeCell() {
+    const taken = new Set(snake.map(s => s.x + ',' + s.y));
+    if (food) taken.add(food.x + ',' + food.y);
+    if (bonus) taken.add(bonus.x + ',' + bonus.y);
+    const free = [];
+    for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (!taken.has(x + ',' + y)) free.push({ x, y });
+    return free.length ? free[Math.floor(Math.random() * free.length)] : null;
+  }
+  function placeFood() { food = freeCell(); }
+
+  const level = () => Math.min(10, 1 + Math.floor(eaten / 5));
+
+  function updateHud() {
+    $('score').textContent = score;
+    $('best').textContent = best;
+    $('level').textContent = level();
+  }
+
+  // ---------- 입력 ----------
+  const DIRS = { up: { x: 0, y: -1 }, down: { x: 0, y: 1 }, left: { x: -1, y: 0 }, right: { x: 1, y: 0 } };
+
+  function turn(name) {
+    if (state === 'over') return;
+    const d = DIRS[name];
+    const lastDir = queue.length ? queue[queue.length - 1] : dir;
+    if (d.x === -lastDir.x && d.y === -lastDir.y) return;   // 정반대 방향 금지
+    if (d.x === lastDir.x && d.y === lastDir.y) { if (state === 'ready') start(); return; }
+    if (queue.length < 3) queue.push(d);
+    if (state === 'ready') start();
+  }
+
+  const KEYS = {
+    ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right',
+    w: 'up', s: 'down', a: 'left', d: 'right', W: 'up', S: 'down', A: 'left', D: 'right',
+  };
+  document.addEventListener('keydown', e => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (KEYS[e.key]) { e.preventDefault(); if (state === 'pause') togglePause(); turn(KEYS[e.key]); }
+    else if (e.key === ' ' || e.key === 'p' || e.key === 'P') {
+      e.preventDefault();
+      if (state === 'over') newGame(); else if (state === 'ready') start(); else togglePause();
+    }
+  });
+
+  let sx, sy, swiping = false;
+  const stage = $('stage');
+  stage.addEventListener('pointerdown', e => {
+    if (e.target.closest('button')) return;
+    sx = e.clientX; sy = e.clientY; swiping = true;
+  });
+  stage.addEventListener('pointermove', e => {
+    if (!swiping) return;
+    const dx = e.clientX - sx, dy = e.clientY - sy;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 22) return;
+    if (state === 'pause') togglePause();
+    turn(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'));
+    sx = e.clientX; sy = e.clientY;   // 계속 드래그하며 연속으로 꺾을 수 있게
+  });
+  window.addEventListener('pointerup', () => { swiping = false; });
+  window.addEventListener('pointercancel', () => { swiping = false; });
+
+  $('pad').addEventListener('pointerdown', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    e.preventDefault();
+    if (state === 'pause') togglePause();
+    turn(b.dataset.d);
+  });
+
+  $('pauseBtn').onclick = () => { if (state === 'play' || state === 'pause') togglePause(); };
+  $('restart').onclick = newGame;
+  document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play') togglePause(); });
+
+  // ---------- 흐름 ----------
+  function start() {
+    state = 'play';
+    hideOverlay();
+    last = performance.now(); acc = 0;
+    $('pauseBtn').textContent = '일시정지';
+  }
+
+  function togglePause() {
+    if (state === 'play') {
+      state = 'pause';
+      $('pauseBtn').textContent = '계속하기';
+      showOverlay('PAUSED', 'var(--accent)', '스페이스나 방향키로 계속하세요', []);
+    } else if (state === 'pause') {
+      start();
+    }
+  }
+
+  function newGame() {
+    reset();
+    state = 'ready';
+    $('pauseBtn').textContent = '일시정지';
+    showOverlay('READY?', 'var(--ok)', '방향키나 스와이프로 시작하세요', []);
+    draw();
+  }
+
+  function gameOver() {
+    state = 'over';
+    const record = score > 0 && score >= best;
+    showOverlay('GAME OVER', 'var(--accent2)',
+      `점수 <b>${score}</b>점 · 길이 <b>${snake.length}</b>${record ? '<br>🏆 최고 기록!' : ''}`,
+      [['다시 하기', 'primary', newGame]]);
+  }
+
+  function showOverlay(title, color, html, buttons) {
+    $('ovTitle').textContent = title;
+    $('ovTitle').style.color = color;
+    $('ovText').innerHTML = html;
+    const box = $('ovBtns'); box.innerHTML = '';
+    for (const [label, cls, fn] of buttons) {
+      const b = document.createElement('button');
+      b.className = cls; b.textContent = label; b.onclick = fn;
+      box.appendChild(b);
+    }
+    overlay.classList.add('show');
+  }
+  function hideOverlay() { overlay.classList.remove('show'); }
+
+  // ---------- 한 칸 진행 ----------
+  function step() {
+    if (queue.length) dir = queue.shift();
+    const head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
+
+    const willEat = food && head.x === food.x && head.y === food.y;
+    const body = willEat ? snake : snake.slice(0, -1);   // 꼬리는 이번 턴에 빠지므로 충돌 제외
+    if (head.x < 0 || head.x >= COLS || head.y < 0 || head.y >= ROWS ||
+        body.some(s => s.x === head.x && s.y === head.y)) {
+      burst(snake[0].x, snake[0].y, '#ff5d8f', 24);
+      return gameOver();
+    }
+
+    snake.unshift(head);
+    if (willEat) {
+      eaten++;
+      score += 10 * level();
+      burst(food.x, food.y, '#ff5d8f', 10);
+      stepMs = Math.max(60, 140 - (level() - 1) * 9);
+      placeFood();
+      if (!bonus && Math.random() < 0.22) {
+        const c = freeCell();
+        if (c) bonus = { ...c, life: 40 };
+      }
+      if (!food) return gameOver();   // 판을 가득 채움
+    } else {
+      snake.pop();
+    }
+
+    if (bonus) {
+      if (head.x === bonus.x && head.y === bonus.y) {
+        score += 50 * level();
+        burst(bonus.x, bonus.y, '#ffcc33', 18);
+        bonus = null;
+      } else if (--bonus.life <= 0) {
+        bonus = null;
+      }
+    }
+
+    if (score > best) { best = score; store.set('snake-best', best); }
+    updateHud();
+  }
+
+  // ---------- 파티클 ----------
+  function burst(gx, gy, color, n) {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2, sp = 0.05 + Math.random() * 0.12;
+      particles.push({ x: gx + 0.5, y: gy + 0.5, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, color });
+    }
+  }
+
+  // ---------- 그리기 ----------
+  function roundRect(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function draw(t = performance.now()) {
+    if (!snake) return;
+    const W = cv.width, H = cv.height, c = cell;
+    ctx.fillStyle = '#1b2040';
+    ctx.fillRect(0, 0, W, H);
+    // 체크 무늬
+    ctx.fillStyle = 'rgba(255,255,255,.025)';
+    for (let y = 0; y < ROWS; y++) for (let x = (y % 2); x < COLS; x += 2) ctx.fillRect(x * c, y * c, c, c);
+
+    // 먹이
+    if (food) {
+      const pulse = 1 + Math.sin(t / 180) * 0.08;
+      const r = c * 0.36 * pulse;
+      ctx.shadowColor = '#ff5d8f'; ctx.shadowBlur = c * 0.6;
+      ctx.fillStyle = '#ff5d8f';
+      ctx.beginPath(); ctx.arc((food.x + .5) * c, (food.y + .5) * c, r, 0, Math.PI * 2); ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = 'rgba(255,255,255,.55)';
+      ctx.beginPath(); ctx.arc((food.x + .38) * c, (food.y + .38) * c, r * .28, 0, Math.PI * 2); ctx.fill();
+    }
+    // 황금 먹이 (사라지기 직전엔 깜빡임)
+    if (bonus && !(bonus.life < 12 && Math.floor(t / 120) % 2)) {
+      const cx = (bonus.x + .5) * c, cy = (bonus.y + .5) * c, R = c * .44, r2 = R * .45;
+      ctx.shadowColor = '#ffcc33'; ctx.shadowBlur = c * .8;
+      ctx.fillStyle = '#ffcc33';
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const a = -Math.PI / 2 + i * Math.PI / 5 + t / 900, rr = i % 2 ? r2 : R;
+        ctx.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr);
+      }
+      ctx.closePath(); ctx.fill(); ctx.shadowBlur = 0;
+    }
+
+    // 뱀 (머리에서 꼬리로 갈수록 어두워짐)
+    const n = snake.length;
+    for (let i = n - 1; i >= 0; i--) {
+      const s = snake[i];
+      const k = i / Math.max(1, n - 1);
+      const light = 62 - k * 22;
+      ctx.fillStyle = `hsl(153, 72%, ${light}%)`;
+      const pad = i === 0 ? c * 0.04 : c * 0.1;
+      roundRect(s.x * c + pad, s.y * c + pad, c - pad * 2, c - pad * 2, c * 0.28);
+      ctx.fill();
+      // 이웃 마디와 이어 붙이기
+      if (i > 0) {
+        const p = snake[i - 1];
+        const mx = Math.min(s.x, p.x), my = Math.min(s.y, p.y);
+        const w = (Math.abs(s.x - p.x) + 1) * c - pad * 2, h = (Math.abs(s.y - p.y) + 1) * c - pad * 2;
+        ctx.fillRect(mx * c + pad, my * c + pad, w, h);
+      }
+    }
+    // 눈
+    const h = snake[0], ex = dir.x, ey = dir.y;
+    const cx = (h.x + .5) * c, cy = (h.y + .5) * c;
+    const side = { x: -ey, y: ex };
+    for (const sgn of [-1, 1]) {
+      const px = cx + ex * c * .14 + side.x * sgn * c * .2;
+      const py = cy + ey * c * .14 + side.y * sgn * c * .2;
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(px, py, c * .12, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#0e1020';
+      ctx.beginPath(); ctx.arc(px + ex * c * .04, py + ey * c * .04, c * .06, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // 파티클
+    for (const p of particles) {
+      ctx.globalAlpha = Math.max(0, p.life);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(p.x * c - c * .08, p.y * c - c * .08, c * .16, c * .16);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // ---------- 루프 ----------
+  function loop(t) {
+    if (state === 'play') {
+      acc += t - last;
+      while (acc >= stepMs && state === 'play') { acc -= stepMs; step(); }
+    }
+    last = t;
+    for (const p of particles) { p.x += p.vx; p.y += p.vy; p.vx *= .94; p.vy *= .94; p.life -= .03; }
+    particles = particles.filter(p => p.life > 0);
+    draw(t);
+    requestAnimationFrame(loop);
+  }
+
+  reset();
+  resize();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

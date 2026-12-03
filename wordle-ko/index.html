@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>한글 워들 · SEBAEK GAMES</title>
+<meta name="description" content="자모 6개로 이루어진 오늘의 한글 단어를 여섯 번 안에 맞혀 보세요">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap">
+<style>
+  :root {
+    --bg: #0e1020; --bg2: #161a33; --card: #1b2040; --line: #2c335e;
+    --text: #e9ecff; --muted: #9aa3d6; --accent: #ffcc33; --accent2: #ff5d8f; --ok: #4fe3a1;
+    --g: #3fae6a; --y: #d4a72c; --x: #3a3f63;
+    --tile: min(11.5vw, 52px, calc((100vh - 400px) / 6.6));
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  [hidden] { display: none !important; }
+  body {
+    font-family: "Pretendard", system-ui, -apple-system, sans-serif;
+    background: var(--bg); color: var(--text);
+    min-height: 100vh; display: flex; flex-direction: column; align-items: center;
+    -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+  }
+  body::before {
+    content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background-image: linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px),
+                      linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px);
+    background-size: 32px 32px;
+  }
+  .wrap { width: min(96vw, 500px); padding: 14px 0 20px; display: flex; flex-direction: column; min-height: 100vh; }
+  .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .back { color: var(--muted); text-decoration: none; font-size: 14px; }
+  .back:hover { color: var(--text); }
+  .icons { display: flex; gap: 6px; }
+  .icon {
+    width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg2);
+    color: var(--text); font-size: 16px; cursor: pointer; display: grid; place-items: center; font-weight: 700;
+  }
+
+  .titleRow { display: flex; justify-content: space-between; align-items: end; margin-bottom: 12px; gap: 8px; }
+  h1 { font-size: clamp(22px, 6vw, 28px); font-weight: 800; letter-spacing: -0.5px; }
+  h1 span { color: var(--g); }
+  .tabs { display: flex; background: var(--bg2); border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
+  .tabs button {
+    font: inherit; font-size: 13px; font-weight: 700; border: none; background: none; color: var(--muted);
+    padding: 6px 10px; border-radius: 7px; cursor: pointer;
+  }
+  .tabs button.on { background: var(--text); color: var(--bg); }
+
+  /* 보드 */
+  .board { display: flex; flex-direction: column; gap: 6px; align-items: center; margin: 4px 0 12px; flex: 1; justify-content: center; }
+  .row { display: flex; gap: 5px; align-items: center; position: relative; }
+  .row.shake { animation: shake .45s; }
+  @keyframes shake { 10%,90% { transform: translateX(-2px); } 20%,80% { transform: translateX(4px); } 30%,50%,70% { transform: translateX(-7px); } 40%,60% { transform: translateX(7px); } }
+  .tile {
+    width: var(--tile); height: var(--tile); border: 2px solid var(--line); border-radius: 8px;
+    display: grid; place-items: center; font-size: calc(var(--tile) * .5); font-weight: 800;
+    background: rgba(255,255,255,.02);
+  }
+  .tile.filled { border-color: #56609a; animation: pop .1s; }
+  @keyframes pop { 50% { transform: scale(1.1); } }
+  .tile.g, .tile.y, .tile.x { border-color: transparent; color: #fff; }
+  .tile.g { background: var(--g); } .tile.y { background: var(--y); } .tile.x { background: var(--x); }
+  .tile.flip { animation: flip .5s ease both; }
+  @keyframes flip { 0% { transform: rotateX(0); } 50% { transform: rotateX(90deg); } 100% { transform: rotateX(0); } }
+  .tile.win { animation: bounce .5s ease both; }
+  @keyframes bounce { 40% { transform: translateY(-14px); } 70% { transform: translateY(3px); } }
+  .word {
+    position: absolute; left: 100%; margin-left: 8px; width: 64px;
+    font-size: 15px; font-weight: 700; color: var(--muted); white-space: nowrap;
+  }
+  .word.bad { color: var(--accent2); }
+
+  /* 키보드 */
+  .kb { display: flex; flex-direction: column; gap: 6px; }
+  .kb .r { display: flex; gap: 5px; justify-content: center; }
+  .key {
+    font: inherit; font-size: 18px; font-weight: 700; color: var(--text);
+    flex: 1; max-width: 44px; height: 52px; border: none; border-radius: 8px; background: #4a5185; cursor: pointer;
+    transition: background .2s;
+  }
+  .kb .r.small .key { height: 38px; font-size: 15px; max-width: 40px; background: #3b416d; }
+  .key.wide { max-width: 68px; flex: 1.6; font-size: 14px; }
+  .key:active { filter: brightness(1.2); }
+  .key.g { background: var(--g); } .key.y { background: var(--y); } .key.x { background: #262a48; color: #6b7199; }
+  .kb .r.small .key.g { background: var(--g); } .kb .r.small .key.y { background: var(--y); } .kb .r.small .key.x { background: #262a48; color: #6b7199; }
+
+  /* 모달 */
+  .modal {
+    position: fixed; inset: 0; background: rgba(5,6,15,.7); backdrop-filter: blur(3px);
+    display: flex; align-items: center; justify-content: center; z-index: 40; padding: 16px;
+  }
+  .sheet {
+    width: min(100%, 420px); max-height: 92vh; overflow-y: auto;
+    background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 22px; position: relative;
+    animation: up .25s ease;
+  }
+  @keyframes up { from { transform: translateY(20px); opacity: 0; } }
+  .close { position: absolute; top: 12px; right: 12px; }
+  .sheet h2 { font-size: 20px; margin-bottom: 12px; }
+  .sheet p, .sheet li { color: var(--muted); font-size: 14px; line-height: 1.65; }
+  .sheet b { color: var(--text); }
+  .sheet ul { padding-left: 18px; margin-bottom: 12px; }
+  .ex { display: flex; gap: 4px; margin: 8px 0 4px; align-items: center; }
+  .ex .tile { --tile: 34px; animation: none; }
+  .ex span.w { margin-left: 8px; font-weight: 700; color: var(--muted); }
+
+  .result { text-align: center; }
+  .result .big { font-size: 34px; font-weight: 800; margin: 6px 0; letter-spacing: 2px; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 16px 0; text-align: center; }
+  .stats b { display: block; font-size: 24px; }
+  .stats small { font-size: 11px; color: var(--muted); }
+  .dist { display: flex; flex-direction: column; gap: 4px; margin-bottom: 16px; }
+  .dist .bar { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+  .dist .bar i {
+    font-style: normal; background: var(--x); color: #fff; padding: 1px 7px; border-radius: 4px;
+    min-width: 22px; text-align: right; font-weight: 700;
+  }
+  .dist .bar i.cur { background: var(--g); }
+  .btnRow { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  button.primary, button.ghost {
+    font: inherit; font-weight: 700; font-size: 15px; cursor: pointer; border: none;
+    border-radius: 10px; padding: 11px 18px;
+  }
+  .primary { background: var(--accent); color: #1a1400; box-shadow: 0 4px 0 #b38a00; }
+  .primary:active { transform: translateY(4px); box-shadow: none; }
+  .ghost { background: var(--bg2); color: var(--text); border: 1px solid var(--line) !important; }
+  .next { color: var(--muted); font-size: 14px; margin-top: 14px; }
+  .next b { font-variant-numeric: tabular-nums; }
+
+  .toast {
+    position: fixed; left: 50%; top: 80px; transform: translateX(-50%);
+    background: var(--text); color: var(--bg); font-weight: 700; padding: 10px 18px; border-radius: 10px;
+    z-index: 60; opacity: 0; transition: opacity .2s; pointer-events: none; white-space: nowrap;
+  }
+  .toast.show { opacity: 1; }
+
+  @media (max-width: 520px) {
+    .word { position: static; width: auto; margin: 0 0 0 4px; font-size: 13px; min-width: 34px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="back" href="../">← 게임 목록</a>
+    <div class="icons">
+      <button class="icon" id="helpBtn" aria-label="도움말">?</button>
+      <button class="icon" id="statBtn" aria-label="통계">📊</button>
+    </div>
+  </div>
+
+  <div class="titleRow">
+    <h1>한글 <span>워들</span></h1>
+    <div class="tabs">
+      <button id="tabDaily" class="on">오늘의 문제</button>
+      <button id="tabFree">무한 모드</button>
+    </div>
+  </div>
+
+  <div class="board" id="board"></div>
+
+  <div class="kb" id="kb"></div>
+</div>
+
+<!-- 도움말 -->
+<div class="modal" id="helpModal" hidden>
+  <div class="sheet">
+    <button class="icon close" data-close>✕</button>
+    <h2>어떻게 하나요?</h2>
+    <p>두 글자 단어를 <b>자음·모음 6개</b>로 풀어 쓴 정답을 <b>여섯 번 안에</b> 맞혀 보세요.</p>
+    <ul>
+      <li>겹모음과 겹받침은 나눠서 입력해요. (ㅘ → ㅗ+ㅏ, ㄺ → ㄹ+ㄱ)</li>
+      <li>ㄲ·ㄸ·ㅃ·ㅆ·ㅉ·ㅒ·ㅖ는 한 칸이에요.</li>
+      <li>글자로 올바르게 조합되는 입력만 제출할 수 있어요.</li>
+    </ul>
+    <div class="ex"><div class="tile g">ㅅ</div><div class="tile x">ㅏ</div><div class="tile x">ㄴ</div><div class="tile y">ㅊ</div><div class="tile x">ㅐ</div><div class="tile g">ㄱ</div><span class="w">산책</span></div>
+    <p><b style="color:var(--g)">초록</b>: 그 자리에 맞는 자모 · <b style="color:var(--y)">노랑</b>: 다른 자리에 있는 자모 · <b style="color:#8b92c4">회색</b>: 정답에 없는 자모</p>
+    <p style="margin-top:10px"><b>오늘의 문제</b>는 매일 자정(한국 시간)에 바뀌고 모두에게 같아요. <b>무한 모드</b>에서는 계속 새 문제를 풀 수 있어요.</p>
+    <p style="margin-top:10px">PC에서는 한/영 상관없이 키보드로 바로 입력할 수 있어요. (Shift + ㅂ = ㅃ)</p>
+    <div class="btnRow" style="margin-top:16px"><button class="primary" data-close>시작하기</button></div>
+  </div>
+</div>
+
+<!-- 결과 / 통계 -->
+<div class="modal" id="statModal" hidden>
+  <div class="sheet">
+    <button class="icon close" data-close>✕</button>
+    <div class="result" id="resultBox"></div>
+    <h2 id="statTitle">오늘의 문제 통계</h2>
+    <div class="stats" id="stats"></div>
+    <div class="dist" id="dist"></div>
+    <div class="btnRow" id="statBtns"></div>
+    <p class="next center" id="nextBox" style="text-align:center"></p>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const ANSWERS = ["공연", "칠판", "울음", "벽돌", "백성", "결과", "신발", "인형", "심장", "칼날", "반달", "운전", "감정", "장갑", "칫솔", "들판", "광고", "콧물", "공항", "박쥐", "경찰", "건물", "달빛", "짝꿍", "장난", "집안", "곡식", "안전", "달력", "전화", "분필", "검정", "근육", "평화", "방석", "반찬", "책상", "경쟁", "생일", "단풍", "괴물", "소원", "낮잠", "늦잠", "단골", "방학", "한글", "철봉", "녹색", "음악", "귀신", "욕실", "촛불", "돌담", "목련", "쌀밥", "죽음", "불빛", "민족", "온천", "뒤뜰", "튤립", "골목", "변화", "등불", "정글", "선물", "손님", "눈빛", "공감", "겉옷", "술잔", "국물", "짚신", "말벌", "덩굴", "산골", "약국", "연못", "선생", "발음", "운명", "빵집", "만화", "약속", "설탕", "털실", "웃음", "문화", "꽃잎", "창문", "질문", "뒤쪽", "축복", "송곳", "풍선", "숨결", "강의", "색깔", "감옥", "냇물", "힘줄", "천막", "홍합", "볶음", "능력", "남쪽", "풀밭", "장군", "별빛", "계획", "볼펜", "말씀", "알밤", "목장", "불꽃", "결심", "일출", "권리", "진실", "얼룩", "장독", "양복", "깃발", "인간", "침착", "김밥", "감독", "물감", "식탁", "짐승", "손목", "공장", "객실", "간판", "생선", "답장", "방송", "연필", "동생", "명함", "문장", "명절", "남편", "목욕", "왕자", "등산", "화살", "빛깔", "외국", "건설", "중심", "물병", "눈썹", "여왕", "동굴", "땅콩", "양말", "경험", "멜론", "강물", "위험", "화산", "직업", "전등", "행복", "낙엽", "천둥", "입술", "녹음", "맨발", "길목", "절벽", "농촌", "감동", "꿀벌", "음식", "풍경", "빗물", "전쟁", "삼촌", "얼굴", "달걀", "발목", "정답", "성벽", "공룡", "통역", "성격", "성탄", "식당", "동쪽", "결혼", "튀김", "신문", "갑옷", "곤충", "신랑", "점심", "굴뚝", "당근", "벌꿀", "군인", "행운", "은행", "꿀물", "여덟", "간식", "열쇠", "과녁", "방법", "설날", "눈물", "손톱", "밥상", "꿀떡", "물건", "강변", "건강", "영화", "실험", "갈등", "공간", "꽃병", "영웅", "북쪽", "선반", "출발", "떡국", "궁전", "생각", "산책", "냉면", "잠옷", "참외", "팥죽", "걸음", "헬멧", "안방", "산불", "강당", "방울", "과일", "옷장", "북극", "생강", "간장", "떡잎", "운동", "찻잔", "희망", "연극", "동화", "학생", "공책", "햇빛", "식물", "동전", "얼음", "화분", "한복", "극장", "동물", "맛집", "과학", "안경", "감귤", "침묵"];
+(() => {
+  const ROWS = 6, LEN = 6;
+  const $ = id => document.getElementById(id);
+  const store = {
+    get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+  };
+
+  // ---------- 한글 자모 처리 ----------
+  const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ'.split('');
+  const JUNG = 'ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ'.split('');
+  const JONG = ['', ...'ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ'.split('')];
+  const VSPLIT = { 'ㅘ': 'ㅗㅏ', 'ㅙ': 'ㅗㅐ', 'ㅚ': 'ㅗㅣ', 'ㅝ': 'ㅜㅓ', 'ㅞ': 'ㅜㅔ', 'ㅟ': 'ㅜㅣ', 'ㅢ': 'ㅡㅣ' };
+  const FSPLIT = { 'ㄳ': 'ㄱㅅ', 'ㄵ': 'ㄴㅈ', 'ㄶ': 'ㄴㅎ', 'ㄺ': 'ㄹㄱ', 'ㄻ': 'ㄹㅁ', 'ㄼ': 'ㄹㅂ', 'ㄽ': 'ㄹㅅ', 'ㄾ': 'ㄹㅌ', 'ㄿ': 'ㄹㅍ', 'ㅀ': 'ㄹㅎ', 'ㅄ': 'ㅂㅅ' };
+  const VCOMB = Object.fromEntries(Object.entries(VSPLIT).map(([k, v]) => [v, k]));
+  const FCOMB = Object.fromEntries(Object.entries(FSPLIT).map(([k, v]) => [v, k]));
+  const VOWELS = new Set('ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅛㅜㅠㅡㅣ'.split(''));
+  const isV = j => VOWELS.has(j);
+
+  function decompose(word) {
+    const out = [];
+    for (const ch of word) {
+      const c = ch.charCodeAt(0) - 0xAC00;
+      const cho = CHO[Math.floor(c / 588)], jung = JUNG[Math.floor((c % 588) / 28)], jong = JONG[c % 28];
+      out.push(cho, ...(VSPLIT[jung] || jung), ...(FSPLIT[jong] || jong));
+    }
+    return out.filter(Boolean);
+  }
+
+  // 자모 배열 → 글자 (입력기처럼 조합). valid는 모든 자모가 완성된 글자로 묶였는지.
+  function compose(a) {
+    let out = '', i = 0, valid = true;
+    const n = a.length;
+    while (i < n) {
+      const j = a[i];
+      if (isV(j)) { out += j; valid = false; i++; continue; }
+      const cho = j; i++;
+      if (i >= n || !isV(a[i])) { out += cho; valid = false; continue; }
+      let v = a[i++];
+      if (i < n && isV(a[i]) && VCOMB[v + a[i]]) v = VCOMB[v + a[i++]];
+      let f = '';
+      if (i < n && !isV(a[i]) && JONG.includes(a[i]) && !(i + 1 < n && isV(a[i + 1]))) {
+        f = a[i++];
+        if (i < n && !isV(a[i]) && FCOMB[f + a[i]] && !(i + 1 < n && isV(a[i + 1]))) f = FCOMB[f + a[i++]];
+      }
+      out += String.fromCharCode(0xAC00 + (CHO.indexOf(cho) * 21 + JUNG.indexOf(v)) * 28 + JONG.indexOf(f));
+    }
+    return { text: out, valid };
+  }
+
+  function evaluate(guess, answer) {
+    const res = Array(LEN).fill('x'), left = {};
+    for (let i = 0; i < LEN; i++) {
+      if (guess[i] === answer[i]) res[i] = 'g';
+      else left[answer[i]] = (left[answer[i]] || 0) + 1;
+    }
+    for (let i = 0; i < LEN; i++) {
+      if (res[i] !== 'g' && left[guess[i]]) { res[i] = 'y'; left[guess[i]]--; }
+    }
+    return res;
+  }
+
+  // ---------- 날짜 (한국 시간 기준) ----------
+  const DAY = 864e5, EPOCH = Date.UTC(2026, 11, 4);   // 2026-12-04 = 1번 문제
+  const kstNow = () => Date.now() + 9 * 3600e3;
+  const dayIndex = () => Math.floor((kstNow() - EPOCH) / DAY);
+
+  // ---------- 상태 ----------
+  let mode = 'daily';
+  let game;          // { answer, guesses: [[jamo]], done, won, label, key }
+  let cur = [];
+  let busy = false;
+
+  function loadGame() {
+    cur = [];
+    if (mode === 'daily') {
+      const d = dayIndex();
+      const answer = ANSWERS[((d % ANSWERS.length) + ANSWERS.length) % ANSWERS.length];
+      const saved = store.get('kw-daily');
+      game = saved && saved.day === d ? saved : { day: d, answer, guesses: [], done: false, won: false };
+      game.answer = answer;
+      game.label = `#${d + 1}`;
+    } else {
+      const saved = store.get('kw-free');
+      game = saved && saved.answer && ANSWERS.includes(saved.answer) ? saved : newFree();
+      game.label = '무한';
+    }
+    renderBoard(); renderKeys();
+  }
+  function newFree() {
+    const prev = store.get('kw-free');
+    let a;
+    do a = ANSWERS[Math.floor(Math.random() * ANSWERS.length)]; while (prev && a === prev.answer && ANSWERS.length > 1);
+    return { answer: a, guesses: [], done: false, won: false };
+  }
+  function saveGame() {
+    const { label, ...rest } = game;
+    store.set(mode === 'daily' ? 'kw-daily' : 'kw-free', rest);
+  }
+
+  // ---------- 보드 ----------
+  const board = $('board');
+  function renderBoard() {
+    board.innerHTML = '';
+    const ans = decompose(game.answer);
+    for (let r = 0; r < ROWS; r++) {
+      const row = document.createElement('div');
+      row.className = 'row';
+      const g = game.guesses[r];
+      const jamo = g || (r === game.guesses.length && !game.done ? cur : []);
+      const ev = g ? evaluate(g, ans) : null;
+      for (let c = 0; c < LEN; c++) {
+        const t = document.createElement('div');
+        t.className = 'tile' + (jamo[c] ? ' filled' : '') + (ev ? ' ' + ev[c] : '');
+        t.textContent = jamo[c] || '';
+        row.appendChild(t);
+      }
+      const w = document.createElement('div');
+      w.className = 'word';
+      if (jamo.length) {
+        const cp = compose(jamo);
+        w.textContent = cp.text;
+        if (!g && jamo.length === LEN && !cp.valid) w.classList.add('bad');
+      }
+      row.appendChild(w);
+      board.appendChild(row);
+    }
+  }
+  const rowEl = r => board.children[r];
+
+  function updateCurRow() {
+    const r = game.guesses.length;
+    const row = rowEl(r); if (!row) return;
+    for (let c = 0; c < LEN; c++) {
+      const t = row.children[c];
+      const had = t.textContent;
+      t.textContent = cur[c] || '';
+      t.className = 'tile' + (cur[c] ? ' filled' : '');
+      if (cur[c] && !had) { t.style.animation = 'none'; t.offsetHeight; t.style.animation = ''; }
+    }
+    const w = row.lastChild, cp = compose(cur);
+    w.textContent = cur.length ? cp.text : '';
+    w.className = 'word' + (cur.length === LEN && !cp.valid ? ' bad' : '');
+  }
+
+  // ---------- 키보드 ----------
+  const LAYOUT = [
+    { cls: 'small', keys: 'ㄲㄸㅃㅆㅉㅒㅖ'.split('') },
+    { keys: 'ㅂㅈㄷㄱㅅㅛㅕㅑㅐㅔ'.split('') },
+    { keys: 'ㅁㄴㅇㄹㅎㅗㅓㅏㅣ'.split('') },
+    { keys: ['ENTER', ...'ㅋㅌㅊㅍㅠㅜㅡ'.split(''), 'BACK'] },
+  ];
+  const keyEls = {};
+  function buildKb() {
+    const kb = $('kb');
+    for (const row of LAYOUT) {
+      const r = document.createElement('div');
+      r.className = 'r' + (row.cls ? ' ' + row.cls : '');
+      for (const k of row.keys) {
+        const b = document.createElement('button');
+        b.className = 'key' + (k.length > 1 ? ' wide' : '');
+        b.textContent = k === 'ENTER' ? '입력' : k === 'BACK' ? '⌫' : k;
+        b.dataset.k = k;
+        r.appendChild(b);
+        keyEls[k] = b;
+      }
+      kb.appendChild(r);
+    }
+    kb.addEventListener('click', e => {
+      const b = e.target.closest('.key'); if (!b) return;
+      press(b.dataset.k);
+      b.blur();
+    });
+  }
+  function renderKeys() {
+    const best = {};
+    const rank = { x: 1, y: 2, g: 3 };
+    const ans = decompose(game.answer);
+    for (const g of game.guesses) {
+      const ev = evaluate(g, ans);
+      g.forEach((j, i) => { if (!best[j] || rank[ev[i]] > rank[best[j]]) best[j] = ev[i]; });
+    }
+    for (const [k, el] of Object.entries(keyEls)) {
+      if (k.length > 1) continue;
+      el.className = 'key' + (best[k] ? ' ' + best[k] : '');
+    }
+  }
+
+  const CODE = {
+    KeyQ: ['ㅂ', 'ㅃ'], KeyW: ['ㅈ', 'ㅉ'], KeyE: ['ㄷ', 'ㄸ'], KeyR: ['ㄱ', 'ㄲ'], KeyT: ['ㅅ', 'ㅆ'],
+    KeyY: ['ㅛ'], KeyU: ['ㅕ'], KeyI: ['ㅑ'], KeyO: ['ㅐ', 'ㅒ'], KeyP: ['ㅔ', 'ㅖ'],
+    KeyA: ['ㅁ'], KeyS: ['ㄴ'], KeyD: ['ㅇ'], KeyF: ['ㄹ'], KeyG: ['ㅎ'], KeyH: ['ㅗ'], KeyJ: ['ㅓ'], KeyK: ['ㅏ'], KeyL: ['ㅣ'],
+    KeyZ: ['ㅋ'], KeyX: ['ㅌ'], KeyC: ['ㅊ'], KeyV: ['ㅍ'], KeyB: ['ㅠ'], KeyN: ['ㅜ'], KeyM: ['ㅡ'],
+  };
+  document.addEventListener('keydown', e => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (!$('helpModal').hidden || !$('statModal').hidden) { if (e.key === 'Escape') closeModals(); return; }
+    if (e.code === 'Enter' || e.code === 'NumpadEnter') { e.preventDefault(); press('ENTER'); }
+    else if (e.code === 'Backspace') { e.preventDefault(); press('BACK'); }
+    else if (CODE[e.code]) { e.preventDefault(); const m = CODE[e.code]; press(e.shiftKey && m[1] ? m[1] : m[0]); }
+    else if (e.key && e.key.length === 1 && /[ㄱ-ㅣ]/.test(e.key)) { e.preventDefault(); press(e.key); }
+  });
+
+  // ---------- 입력 처리 ----------
+  function press(k) {
+    if (busy || game.done) return;
+    if (k === 'BACK') { cur.pop(); updateCurRow(); return; }
+    if (k === 'ENTER') return submit();
+    if (cur.length >= LEN) return;
+    // 겹모음/겹받침 키가 직접 들어오면(모바일 한글 키보드 등) 나눠서 넣기
+    const parts = (VSPLIT[k] || FSPLIT[k] || k).split('');
+    for (const p of parts) if (cur.length < LEN) cur.push(p);
+    updateCurRow();
+  }
+
+  function submit() {
+    const r = game.guesses.length;
+    if (cur.length < LEN) return fail(r, '자모 6개를 모두 입력해 주세요');
+    const cp = compose(cur);
+    if (!cp.valid) return fail(r, `'${cp.text}'은(는) 완성된 글자가 아니에요`);
+
+    const guess = cur.slice();
+    const ans = decompose(game.answer);
+    const ev = evaluate(guess, ans);
+    game.guesses.push(guess);
+    cur = [];
+    const won = ev.every(x => x === 'g');
+    if (won || game.guesses.length === ROWS) { game.done = true; game.won = won; }
+    saveGame();
+
+    // 뒤집기 애니메이션
+    busy = true;
+    const row = rowEl(r);
+    row.lastChild.textContent = cp.text;
+    row.lastChild.className = 'word';
+    [...row.children].slice(0, LEN).forEach((t, i) => {
+      setTimeout(() => {
+        t.classList.add('flip');
+        setTimeout(() => { t.classList.remove('filled'); t.classList.add(ev[i]); }, 250);
+      }, i * 220);
+    });
+    setTimeout(() => {
+      busy = false;
+      renderKeys();
+      if (game.done) finish(r);
+    }, LEN * 220 + 300);
+  }
+
+  function fail(r, msg) {
+    toast(msg);
+    const row = rowEl(r);
+    row.classList.remove('shake'); row.offsetHeight; row.classList.add('shake');
+  }
+
+  const PRAISE = ['천재인가요?!', '대단해요!', '훌륭해요!', '잘했어요!', '좋아요!', '휴, 아슬아슬!'];
+  function finish(r) {
+    if (game.won) {
+      [...rowEl(r).children].slice(0, LEN).forEach((t, i) => setTimeout(() => t.classList.add('win'), i * 90));
+      toast(PRAISE[r]);
+    } else {
+      toast(`정답은 '${game.answer}'`, 2500);
+    }
+    if (mode === 'daily') recordDaily();
+    setTimeout(() => openStats(true), game.won ? 1500 : 2200);
+  }
+
+  // ---------- 통계 ----------
+  function getStats() {
+    return store.get('kw-stats') || { played: 0, wins: 0, streak: 0, max: 0, dist: [0, 0, 0, 0, 0, 0], last: null };
+  }
+  function recordDaily() {
+    const s = getStats();
+    if (s.last === game.day) return;
+    s.played++;
+    if (game.won) {
+      s.wins++; s.dist[game.guesses.length - 1]++;
+      s.streak = s.lastWin === game.day - 1 ? s.streak + 1 : 1;
+      s.lastWin = game.day;
+      s.max = Math.max(s.max, s.streak);
+    } else s.streak = 0;
+    s.last = game.day;
+    store.set('kw-stats', s);
+  }
+
+  function shareText() {
+    const ans = decompose(game.answer);
+    const grid = game.guesses.map(g => evaluate(g, ans).map(x => ({ g: '🟩', y: '🟨', x: '⬜' })[x]).join('')).join('\n');
+    const head = mode === 'daily' ? `한글 워들 ${game.label}` : '한글 워들 (무한 모드)';
+    return `${head} ${game.won ? game.guesses.length : 'X'}/6\n\n${grid}\n\n${location.origin}${location.pathname}`;
+  }
+
+  let timer;
+  function openStats(afterGame) {
+    const s = getStats();
+    const rb = $('resultBox');
+    if (game.done) {
+      rb.innerHTML = '';
+      const t = document.createElement('p');
+      t.textContent = game.won ? `${game.label} · ${game.guesses.length}번 만에 맞혔어요!` : `${game.label} · 아쉽게 실패했어요`;
+      const big = document.createElement('div');
+      big.className = 'big'; big.textContent = game.answer;
+      big.style.color = game.won ? 'var(--g)' : 'var(--accent2)';
+      rb.append(t, big);
+    } else rb.innerHTML = '';
+
+    $('statTitle').hidden = mode !== 'daily';
+    $('stats').hidden = $('dist').hidden = mode !== 'daily';
+    if (mode === 'daily') {
+      const pct = s.played ? Math.round(s.wins / s.played * 100) : 0;
+      $('stats').innerHTML = [[s.played, '플레이'], [pct, '승률(%)'], [s.streak, '현재 연승'], [s.max, '최다 연승']]
+        .map(([v, l]) => `<div><b>${v}</b><small>${l}</small></div>`).join('');
+      const mx = Math.max(1, ...s.dist);
+      $('dist').innerHTML = s.dist.map((v, i) => {
+        const curRow = game.done && game.won && game.guesses.length === i + 1;
+        return `<div class="bar">${i + 1}<i class="${curRow ? 'cur' : ''}" style="width:${8 + v / mx * 88}%">${v}</i></div>`;
+      }).join('');
+    }
+
+    const btns = $('statBtns'); btns.innerHTML = '';
+    if (game.done) {
+      const sh = document.createElement('button');
+      sh.className = 'primary'; sh.textContent = '결과 공유하기';
+      sh.onclick = async () => {
+        const text = shareText();
+        try {
+          if (navigator.share && matchMedia('(pointer: coarse)').matches) await navigator.share({ text });
+          else { await navigator.clipboard.writeText(text); toast('결과를 복사했어요'); }
+        } catch {}
+      };
+      btns.appendChild(sh);
+    }
+    if (mode === 'free' && game.done) {
+      const nx = document.createElement('button');
+      nx.className = 'ghost'; nx.textContent = '다음 문제';
+      nx.onclick = () => { game = newFree(); saveGame(); closeModals(); loadGame(); };
+      btns.appendChild(nx);
+    } else if (mode === 'daily' && game.done) {
+      const fr = document.createElement('button');
+      fr.className = 'ghost'; fr.textContent = '무한 모드 하기';
+      fr.onclick = () => { closeModals(); setMode('free'); };
+      btns.appendChild(fr);
+    }
+
+    clearInterval(timer);
+    const nb = $('nextBox');
+    if (mode === 'daily' && game.done) {
+      const tick = () => {
+        const ms = DAY - ((kstNow() - EPOCH) % DAY);
+        const h = Math.floor(ms / 3600e3), m = Math.floor(ms / 60e3) % 60, sec = Math.floor(ms / 1e3) % 60;
+        nb.innerHTML = `다음 문제까지 <b>${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}</b>`;
+        if (ms < 1000) { clearInterval(timer); setTimeout(() => { closeModals(); loadGame(); }, 1200); }
+      };
+      tick(); timer = setInterval(tick, 1000);
+    } else nb.textContent = '';
+    $('statModal').hidden = false;
+  }
+
+  function closeModals() { $('helpModal').hidden = $('statModal').hidden = true; clearInterval(timer); }
+  document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', e => {
+    if (e.target === m || e.target.closest('[data-close]')) {
+      if (m.id === 'helpModal') store.set('kw-seen-help', true);
+      closeModals();
+    }
+  }));
+  $('helpBtn').onclick = () => { $('helpModal').hidden = false; };
+  $('statBtn').onclick = () => openStats(false);
+
+  // ---------- 모드 ----------
+  function setMode(m) {
+    mode = m;
+    $('tabDaily').classList.toggle('on', m === 'daily');
+    $('tabFree').classList.toggle('on', m === 'free');
+    loadGame();
+  }
+  $('tabDaily').onclick = () => { if (!busy) setMode('daily'); };
+  $('tabFree').onclick = () => { if (!busy) setMode('free'); };
+
+  let toastTimer;
+  function toast(msg, ms = 1500) {
+    const t = $('toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), ms);
+  }
+
+  // ---------- 시작 ----------
+  buildKb();
+  setMode('daily');
+  if (!store.get('kw-seen-help')) $('helpModal').hidden = false;
+})();
+</script>
+</body>
+</html>

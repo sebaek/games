@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>지뢰찾기 · SEBAEK GAMES</title>
+<meta name="description" content="숫자 힌트로 지뢰를 피해 모든 칸을 여는 클래식 퍼즐">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap">
+<style>
+  :root {
+    --bg: #0e1020; --bg2: #161a33; --card: #1b2040; --line: #2c335e;
+    --text: #e9ecff; --muted: #9aa3d6; --accent: #ffcc33; --accent2: #ff5d8f; --ok: #4fe3a1;
+    --cell: 32px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Pretendard", system-ui, -apple-system, sans-serif;
+    background: var(--bg); color: var(--text);
+    min-height: 100vh; display: flex; flex-direction: column; align-items: center;
+    -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+  }
+  body::before {
+    content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background-image: linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px),
+                      linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px);
+    background-size: 32px 32px;
+  }
+  .wrap { width: min(96vw, 980px); padding: 20px 0 40px; display: flex; flex-direction: column; align-items: center; }
+  .top { width: 100%; display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+  .back { color: var(--muted); text-decoration: none; font-size: 14px; }
+  .back:hover { color: var(--text); }
+  .logo { font-family: "Press Start 2P", monospace; font-size: 11px; color: var(--accent); }
+
+  h1 {
+    font-family: "Press Start 2P", monospace; font-size: clamp(20px, 6vw, 30px);
+    color: #7aa2ff; text-shadow: 3px 3px 0 var(--accent2); margin-bottom: 16px;
+  }
+  .levels { display: flex; background: var(--bg2); border: 1px solid var(--line); border-radius: 10px; padding: 3px; margin-bottom: 14px; }
+  .levels button {
+    font: inherit; font-size: 14px; font-weight: 700; border: none; background: none; color: var(--muted);
+    padding: 7px 14px; border-radius: 7px; cursor: pointer;
+  }
+  .levels button.on { background: var(--text); color: var(--bg); }
+
+  .hud {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 8px 10px; margin-bottom: 10px;
+  }
+  .counter {
+    font-family: "Press Start 2P", monospace; font-size: 15px; color: var(--accent2);
+    background: #0a0c18; border-radius: 8px; padding: 9px 10px; min-width: 74px; text-align: center;
+  }
+  .counter.time { color: var(--ok); }
+  .face {
+    width: 46px; height: 46px; font-size: 26px; border-radius: 12px; border: 1px solid var(--line);
+    background: var(--bg2); cursor: pointer; display: grid; place-items: center;
+  }
+  .face:active { transform: scale(.94); }
+
+  .board {
+    display: grid; gap: 2px; padding: 8px; border-radius: 14px;
+    background: #141834; border: 1px solid var(--line);
+    touch-action: manipulation;
+  }
+  .c {
+    width: var(--cell); height: var(--cell); border-radius: calc(var(--cell) * .18);
+    display: grid; place-items: center; font-weight: 800; font-size: calc(var(--cell) * .55);
+    background: linear-gradient(180deg, #4a5394, #3c4580); cursor: pointer;
+    box-shadow: inset 0 -2px 0 rgba(0,0,0,.25);
+  }
+  .c:hover:not(.o) { filter: brightness(1.15); }
+  .c.o { background: #232850; box-shadow: none; cursor: default; }
+  .c.o.reveal { animation: open .18s ease; }
+  @keyframes open { from { transform: scale(.7); opacity: .3; } }
+  .c.f::after { content: "🚩"; font-size: calc(var(--cell) * .55); }
+  .c.m { background: #232850; }
+  .c.m::after { content: "💣"; font-size: calc(var(--cell) * .58); }
+  .c.boom { background: var(--accent2) !important; }
+  .c.wrong { background: #3a2140; }
+  .c.wrong::after { content: "❌"; font-size: calc(var(--cell) * .5); }
+  .c.press { background: #2c3266; }
+  .n1 { color: #7aa2ff; } .n2 { color: #4fe3a1; } .n3 { color: #ff6b6b; } .n4 { color: #b57bff; }
+  .n5 { color: #ffb36b; } .n6 { color: #4fd8e3; } .n7 { color: #e9ecff; } .n8 { color: #9aa3d6; }
+
+  .tools { display: flex; gap: 8px; margin-top: 14px; align-items: center; flex-wrap: wrap; justify-content: center; }
+  .modeBtn {
+    font: inherit; font-weight: 700; font-size: 15px; cursor: pointer; border-radius: 12px; padding: 10px 18px;
+    background: var(--bg2); color: var(--text); border: 1px solid var(--line);
+  }
+  .modeBtn.flag { background: var(--accent2); border-color: var(--accent2); color: #fff; }
+
+  .best { margin-top: 10px; color: var(--muted); font-size: 14px; }
+  .best b { color: var(--text); }
+
+  .overlay {
+    position: fixed; inset: 0; background: rgba(5,6,15,.6); backdrop-filter: blur(2px);
+    display: none; align-items: center; justify-content: center; z-index: 30; padding: 16px;
+  }
+  .overlay.show { display: flex; }
+  .sheet {
+    background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 24px 28px;
+    text-align: center; animation: up .25s ease; max-width: 340px;
+  }
+  @keyframes up { from { transform: translateY(16px); opacity: 0; } }
+  .sheet h2 { font-family: "Press Start 2P", monospace; font-size: 20px; line-height: 1.5; margin-bottom: 10px; }
+  .sheet p { color: var(--muted); margin-bottom: 18px; line-height: 1.6; }
+  .sheet p b { color: var(--text); }
+  .btns { display: flex; gap: 8px; justify-content: center; }
+  .primary, .ghost {
+    font: inherit; font-weight: 700; font-size: 15px; cursor: pointer; border: none;
+    border-radius: 10px; padding: 11px 18px;
+  }
+  .primary { background: var(--accent); color: #1a1400; box-shadow: 0 4px 0 #b38a00; }
+  .primary:active { transform: translateY(4px); box-shadow: none; }
+  .ghost { background: var(--bg2); color: var(--text); border: 1px solid var(--line); }
+
+  .help { margin-top: 18px; color: var(--muted); font-size: 14px; line-height: 1.7; max-width: 560px; }
+  .help b { color: var(--text); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="back" href="../">← 게임 목록</a>
+    <span class="logo">SEBAEK.GAMES</span>
+  </div>
+
+  <h1>MINESWEEPER</h1>
+
+  <div class="levels" id="levels">
+    <button data-l="easy" class="on">초급</button>
+    <button data-l="normal">중급</button>
+    <button data-l="hard">고급</button>
+  </div>
+
+  <div>
+    <div class="hud">
+      <div class="counter" id="mines">010</div>
+      <button class="face" id="face" aria-label="새 게임">🙂</button>
+      <div class="counter time" id="time">000</div>
+    </div>
+    <div class="board" id="board"></div>
+  </div>
+
+  <div class="tools">
+    <button class="modeBtn" id="modeBtn">⛏️ 파기 모드</button>
+  </div>
+  <p class="best" id="best"></p>
+
+  <p class="help">
+    <b>조작법</b> · <b>클릭</b>으로 칸을 열고, <b>우클릭</b> 또는 <b>길게 누르기</b>로 깃발을 꽂아요.
+    모바일에서는 아래 버튼으로 <b>깃발 모드</b>로 바꿀 수도 있어요.
+    숫자는 주변 8칸에 있는 지뢰 수예요. 깃발 수가 맞는 숫자를 누르면 주변 칸이 한 번에 열려요.
+    첫 클릭은 항상 안전해요.
+  </p>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="sheet">
+    <h2 id="ovTitle"></h2>
+    <p id="ovText"></p>
+    <div class="btns">
+      <button class="ghost" id="ovClose">보드 보기</button>
+      <button class="primary" id="ovAgain">다시 하기</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const LEVELS = {
+    easy:   { r: 9,  c: 9,  m: 10, name: '초급' },
+    normal: { r: 16, c: 16, m: 40, name: '중급' },
+    hard:   { r: 16, c: 30, m: 99, name: '고급' },
+  };
+  const $ = id => document.getElementById(id);
+  const boardEl = $('board');
+  const store = {
+    get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+  };
+
+  let level = store.get('ms-level') || 'easy';
+  if (!LEVELS[level]) level = 'easy';
+  let R, C, M, cells, els, state, opened, flags, startT, timerId, flagMode = false;
+  // state: ready | play | won | lost
+
+  // ---------- 판 크기 ----------
+  function dims() {
+    const L = LEVELS[level];
+    // 좁은 화면에서는 가로로 긴 판을 세로로 돌린다
+    const narrow = window.innerWidth < 640;
+    return narrow && L.c > L.r ? { r: L.c, c: L.r, m: L.m } : { r: L.r, c: L.c, m: L.m };
+  }
+  function fitCell() {
+    const availW = Math.min(window.innerWidth * 0.96, 980) - 16 - 2;
+    const size = Math.floor((availW - (C - 1) * 2) / C);
+    const cell = Math.max(18, Math.min(level === 'easy' ? 40 : 32, size));
+    document.documentElement.style.setProperty('--cell', cell + 'px');
+  }
+
+  // ---------- 새 게임 ----------
+  function newGame() {
+    ({ r: R, c: C, m: M } = dims());
+    cells = Array.from({ length: R * C }, () => ({ mine: false, n: 0, open: false, flag: false }));
+    state = 'ready'; opened = 0; flags = 0;
+    clearInterval(timerId); startT = 0;
+    $('time').textContent = '000';
+    $('face').textContent = '🙂';
+    $('overlay').classList.remove('show');
+    build(); fitCell(); updateHud(); showBest();
+  }
+
+  function build() {
+    boardEl.innerHTML = '';
+    boardEl.style.gridTemplateColumns = `repeat(${C}, var(--cell))`;
+    els = cells.map((_, i) => {
+      const d = document.createElement('div');
+      d.className = 'c';
+      d.dataset.i = i;
+      boardEl.appendChild(d);
+      return d;
+    });
+  }
+
+  const nbrs = i => {
+    const r = Math.floor(i / C), c = i % C, out = [];
+    for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+      if (!dr && !dc) continue;
+      const rr = r + dr, cc = c + dc;
+      if (rr >= 0 && rr < R && cc >= 0 && cc < C) out.push(rr * C + cc);
+    }
+    return out;
+  };
+
+  // 첫 클릭 칸과 그 주변에는 지뢰를 두지 않는다
+  function placeMines(safe) {
+    const banned = new Set([safe, ...nbrs(safe)]);
+    const pool = [];
+    for (let i = 0; i < R * C; i++) if (!banned.has(i)) pool.push(i);
+    // 칸이 부족하면(작은 판) 첫 칸만 피한다
+    const src = pool.length >= M ? pool : [...Array(R * C).keys()].filter(i => i !== safe);
+    for (let k = 0; k < M; k++) {
+      const j = k + Math.floor(Math.random() * (src.length - k));
+      [src[k], src[j]] = [src[j], src[k]];
+      cells[src[k]].mine = true;
+    }
+    cells.forEach((cell, i) => { cell.n = nbrs(i).filter(j => cells[j].mine).length; });
+  }
+
+  // ---------- 동작 ----------
+  function open(i) {
+    if (state === 'won' || state === 'lost') return;
+    const cell = cells[i];
+    if (cell.flag) return;
+    if (state === 'ready') {
+      placeMines(i);
+      state = 'play';
+      startT = performance.now();
+      timerId = setInterval(tick, 250);
+    }
+    if (cell.open) return chord(i);
+    if (cell.mine) return lose(i);
+    flood(i);
+    checkWin();
+  }
+
+  function flood(start) {
+    const stack = [start];
+    let delay = 0;
+    while (stack.length) {
+      const i = stack.pop();
+      const cell = cells[i];
+      if (cell.open || cell.flag) continue;
+      cell.open = true; opened++;
+      paint(i, true);
+      if (cell.n === 0) for (const j of nbrs(i)) if (!cells[j].open && !cells[j].mine) stack.push(j);
+    }
+  }
+
+  function chord(i) {
+    const cell = cells[i];
+    if (!cell.n) return;
+    const ns = nbrs(i);
+    if (ns.filter(j => cells[j].flag).length !== cell.n) {
+      // 깃발 수가 안 맞으면 주변을 잠깐 눌러 보여주기
+      ns.forEach(j => { if (!cells[j].open && !cells[j].flag) { els[j].classList.add('press'); setTimeout(() => els[j].classList.remove('press'), 150); } });
+      return;
+    }
+    for (const j of ns) {
+      if (cells[j].open || cells[j].flag) continue;
+      if (cells[j].mine) return lose(j);
+      flood(j);
+    }
+    checkWin();
+  }
+
+  function toggleFlag(i) {
+    if (state === 'won' || state === 'lost') return;
+    const cell = cells[i];
+    if (cell.open) return chord(i);
+    cell.flag = !cell.flag;
+    flags += cell.flag ? 1 : -1;
+    paint(i);
+    updateHud();
+    if (navigator.vibrate) navigator.vibrate(15);
+  }
+
+  function lose(i) {
+    state = 'lost';
+    clearInterval(timerId);
+    $('face').textContent = '😵';
+    cells.forEach((cell, j) => {
+      if (cell.mine && !cell.flag) { els[j].className = 'c m'; }
+      else if (!cell.mine && cell.flag) { els[j].className = 'c wrong'; }
+    });
+    els[i].classList.add('boom');
+    if (navigator.vibrate) navigator.vibrate([60, 40, 120]);
+    setTimeout(() => showOverlay(false), 900);
+  }
+
+  function checkWin() {
+    if (opened !== R * C - M) return;
+    state = 'won';
+    clearInterval(timerId);
+    $('face').textContent = '😎';
+    cells.forEach((cell, j) => { if (cell.mine && !cell.flag) { cell.flag = true; paint(j); } });
+    flags = M; updateHud();
+    const t = elapsed();
+    const best = store.get('ms-best') || {};
+    const record = !best[level] || t < best[level];
+    if (record) { best[level] = t; store.set('ms-best', best); }
+    showBest();
+    setTimeout(() => showOverlay(true, t, record), 500);
+  }
+
+  // ---------- 화면 ----------
+  function paint(i, anim) {
+    const cell = cells[i], el = els[i];
+    if (cell.open) {
+      el.className = 'c o' + (cell.n ? ' n' + cell.n : '') + (anim ? ' reveal' : '');
+      el.textContent = cell.n || '';
+    } else {
+      el.className = 'c' + (cell.flag ? ' f' : '');
+      el.textContent = '';
+    }
+  }
+
+  const elapsed = () => startT ? (performance.now() - startT) / 1000 : 0;
+  const pad3 = n => (n < 0 ? '-' + String(-n).padStart(2, '0') : String(n).padStart(3, '0'));
+  function tick() { $('time').textContent = pad3(Math.min(999, Math.floor(elapsed()))); }
+  function updateHud() { $('mines').textContent = pad3(M - flags); }
+  function showBest() {
+    const best = store.get('ms-best') || {};
+    $('best').innerHTML = best[level] ? `${LEVELS[level].name} 최고 기록 <b>${best[level].toFixed(1)}초</b>` : `${LEVELS[level].name} · 지뢰 ${M}개`;
+  }
+
+  function showOverlay(won, t, record) {
+    $('ovTitle').textContent = won ? 'CLEAR!' : 'BOOM!';
+    $('ovTitle').style.color = won ? 'var(--ok)' : 'var(--accent2)';
+    $('ovText').innerHTML = won
+      ? `${LEVELS[level].name}을 <b>${t.toFixed(1)}초</b> 만에 클리어했어요!${record ? '<br>🏆 새 최고 기록!' : ''}`
+      : `지뢰를 밟았어요.<br>안전한 칸 ${R * C - M}개 중 <b>${opened}개</b>를 열었어요.`;
+    $('overlay').classList.add('show');
+  }
+  $('ovClose').onclick = () => $('overlay').classList.remove('show');
+  $('ovAgain').onclick = newGame;
+  $('overlay').onclick = e => { if (e.target.id === 'overlay') $('overlay').classList.remove('show'); };
+
+  // ---------- 입력: 클릭 / 우클릭 / 길게 누르기 ----------
+  let pressTimer = null, longFired = false, downIdx = -1, downXY = null;
+  const LONG = 380;
+
+  boardEl.addEventListener('contextmenu', e => e.preventDefault());
+  boardEl.addEventListener('pointerdown', e => {
+    const el = e.target.closest('.c'); if (!el) return;
+    const i = +el.dataset.i;
+    if (e.button === 2) { toggleFlag(i); return; }
+    if (e.button !== 0) return;
+    if (state === 'play' || state === 'ready') $('face').textContent = '😮';
+    downIdx = i; longFired = false; downXY = [e.clientX, e.clientY];
+    clearTimeout(pressTimer);
+    if (e.pointerType !== 'mouse') {
+      pressTimer = setTimeout(() => {
+        longFired = true;
+        // 길게 누르면 현재 모드의 반대 동작
+        if (flagMode) open(i); else toggleFlag(i);
+        resetFace();
+      }, LONG);
+    }
+  });
+  boardEl.addEventListener('pointermove', e => {
+    if (downXY && Math.hypot(e.clientX - downXY[0], e.clientY - downXY[1]) > 10) { clearTimeout(pressTimer); downIdx = -1; }
+  });
+  window.addEventListener('pointerup', e => {
+    clearTimeout(pressTimer);
+    resetFace();
+    if (e.button !== 0 || downIdx < 0) return;
+    const el = e.target.closest && e.target.closest('.c');
+    const i = downIdx; downIdx = -1; downXY = null;
+    if (longFired || !el || +el.dataset.i !== i) return;
+    if (flagMode && !cells[i].open) toggleFlag(i); else open(i);
+  });
+  window.addEventListener('pointercancel', () => { clearTimeout(pressTimer); downIdx = -1; resetFace(); });
+  function resetFace() { if (state === 'play' || state === 'ready') $('face').textContent = '🙂'; }
+
+  $('face').onclick = newGame;
+  $('modeBtn').onclick = () => {
+    flagMode = !flagMode;
+    $('modeBtn').textContent = flagMode ? '🚩 깃발 모드' : '⛏️ 파기 모드';
+    $('modeBtn').classList.toggle('flag', flagMode);
+  };
+  $('levels').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    level = b.dataset.l; store.set('ms-level', level);
+    document.querySelectorAll('#levels button').forEach(x => x.classList.toggle('on', x === b));
+    newGame();
+  });
+  document.addEventListener('keydown', e => { if ((e.key === 'f' || e.key === 'F') && !e.metaKey && !e.ctrlKey) $('modeBtn').click(); if (e.key === 'r' || e.key === 'R') newGame(); });
+
+  let lastNarrow = window.innerWidth < 640;
+  window.addEventListener('resize', () => {
+    const narrow = window.innerWidth < 640;
+    if (narrow !== lastNarrow && LEVELS[level].c !== LEVELS[level].r && state === 'ready') { lastNarrow = narrow; newGame(); }
+    else fitCell();
+  });
+
+  document.querySelectorAll('#levels button').forEach(x => x.classList.toggle('on', x.dataset.l === level));
+  newGame();
+})();
+</script>
+</body>
+</html>

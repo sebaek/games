@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>쿠키 공장 · SEBAEK GAMES</title>
+<meta name="description" content="클릭으로 시작해 자동화까지! 쿠키 생산 제국을 키우는 방치형 게임">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap">
+<style>
+  :root {
+    --bg: #0e1020; --bg2: #161a33; --card: #1b2040; --line: #2c335e;
+    --text: #e9ecff; --muted: #9aa3d6; --accent: #ffcc33; --accent2: #ff5d8f; --ok: #4fe3a1; --cookie: #d08a4c;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  [hidden] { display: none !important; }
+  body {
+    font-family: "Pretendard", system-ui, -apple-system, sans-serif;
+    background: var(--bg); color: var(--text); min-height: 100vh; overflow-x: hidden;
+    -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+  }
+  body::before {
+    content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background-image: linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px),
+                      linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px);
+    background-size: 32px 32px;
+  }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 14px 14px 40px; overflow-x: clip; }
+  html { overflow-x: hidden; }
+  .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 10px; }
+  .back { color: var(--muted); text-decoration: none; font-size: 14px; }
+  .back:hover { color: var(--text); }
+  .logo { font-family: "Press Start 2P", monospace; font-size: 11px; color: var(--accent); }
+  .iconBtns { display: flex; gap: 6px; }
+  .ib { font: inherit; font-size: 13px; font-weight: 700; color: var(--text); background: var(--bg2); border: 1px solid var(--line); border-radius: 9px; padding: 6px 10px; cursor: pointer; }
+
+  .layout { display: grid; grid-template-columns: 1fr 1.1fr; gap: 18px; align-items: start; }
+  @media (max-width: 760px) { .layout { grid-template-columns: 1fr; } }
+
+  /* 왼쪽: 쿠키 */
+  .left { position: sticky; top: 10px; text-align: center; }
+  @media (max-width: 760px) { .left { position: static; } }
+  .bakery { font-size: 15px; color: var(--muted); margin-bottom: 2px; }
+  .bakery b { color: var(--text); cursor: pointer; border-bottom: 1px dashed var(--line); }
+  .count { font-size: clamp(30px, 7vw, 44px); font-weight: 900; letter-spacing: -1px; font-variant-numeric: tabular-nums; }
+  .count small { font-size: .45em; color: var(--muted); font-weight: 700; margin-left: 4px; }
+  .cps { color: var(--muted); font-size: 15px; margin-bottom: 6px; font-variant-numeric: tabular-nums; }
+  .cps b { color: var(--ok); }
+  .buffs { display: flex; gap: 6px; justify-content: center; min-height: 28px; flex-wrap: wrap; }
+  .buff { font-size: 13px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: var(--accent2); color: #fff; animation: glow 1s ease-in-out infinite alternate; }
+  .buff.gold { background: var(--accent); color: #1a1400; }
+  @keyframes glow { to { filter: brightness(1.2); } }
+
+  .cookieArea { position: relative; width: min(78vw, 330px); height: min(78vw, 330px); margin: 8px auto 10px; touch-action: manipulation; }
+  .cookieArea::before {
+    content: ""; position: absolute; inset: -18%; border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,204,51,.22), transparent 62%);
+    animation: spin 18s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #cookie { position: relative; width: 100%; height: 100%; cursor: pointer; transition: transform .08s; filter: drop-shadow(0 12px 24px rgba(0,0,0,.45)); }
+  #cookie:hover { transform: scale(1.03); }
+  #cookie.press { transform: scale(.94); }
+  .float {
+    position: absolute; pointer-events: none; font-weight: 900; font-size: 20px; color: #fff;
+    text-shadow: 0 2px 0 rgba(0,0,0,.5); animation: floatUp 1s ease-out forwards; white-space: nowrap; z-index: 5;
+  }
+  @keyframes floatUp { to { transform: translateY(-80px); opacity: 0; } }
+  .crumb { position: absolute; width: 8px; height: 8px; border-radius: 2px; background: #a8642e; pointer-events: none; z-index: 4; }
+  .clickInfo { color: var(--muted); font-size: 14px; }
+  .clickInfo b { color: var(--text); }
+
+  .milk { margin-top: 14px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; text-align: left; }
+  .milk h4 { font-size: 13px; color: var(--muted); margin-bottom: 6px; display: flex; justify-content: space-between; }
+  .bar { height: 8px; border-radius: 99px; background: rgba(255,255,255,.07); overflow: hidden; }
+  .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--ok), var(--accent)); border-radius: 99px; transition: width .3s; }
+  .milk p { font-size: 13px; color: var(--muted); margin-top: 6px; }
+
+  /* 오른쪽: 상점 */
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin-bottom: 14px; }
+  .panel h3 { font-size: 16px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+  .seg { display: flex; background: var(--bg2); border: 1px solid var(--line); border-radius: 8px; padding: 2px; }
+  .seg button { font: inherit; font-size: 12px; font-weight: 700; border: none; background: none; color: var(--muted); padding: 3px 10px; border-radius: 6px; cursor: pointer; }
+  .seg button.on { background: var(--text); color: var(--bg); }
+
+  .upgrades { display: flex; flex-wrap: wrap; gap: 6px; min-height: 52px; }
+  .upg {
+    width: 52px; height: 52px; border-radius: 12px; border: 2px solid var(--line); background: var(--bg2);
+    display: grid; place-items: center; font-size: 24px; cursor: pointer; position: relative; transition: transform .1s;
+  }
+  .upg.can { border-color: var(--accent); box-shadow: 0 0 12px rgba(255,204,51,.25); }
+  .upg:not(.can) { filter: grayscale(.7) brightness(.7); }
+  .upg:hover { transform: translateY(-2px); }
+  .empty { color: var(--muted); font-size: 13px; align-self: center; }
+
+  .bld {
+    display: grid; grid-template-columns: 46px 1fr auto; gap: 10px; align-items: center;
+    padding: 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg2); cursor: pointer;
+    margin-bottom: 7px; transition: transform .08s, border-color .15s; position: relative;
+  }
+  .bld:active { transform: scale(.985); }
+  .bld.can { border-color: rgba(79,227,161,.55); }
+  .bld:not(.can) { opacity: .62; }
+  .bld.locked { opacity: .35; cursor: default; }
+  .bld .ic { font-size: 30px; text-align: center; }
+  .bld .nm { font-weight: 800; font-size: 15px; }
+  .bld .ds { font-size: 12px; color: var(--muted); }
+  .bld .cost { font-size: 13px; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+  .bld .cost.no { color: var(--accent2); }
+  .bld .own { font-size: 26px; font-weight: 900; color: rgba(233,236,255,.35); min-width: 36px; text-align: right; font-variant-numeric: tabular-nums; }
+
+  .tip {
+    position: fixed; z-index: 50; max-width: 260px; background: #0a0c18; border: 1px solid var(--line); border-radius: 10px;
+    padding: 10px 12px; font-size: 13px; color: var(--muted); pointer-events: none; line-height: 1.5;
+  }
+  .tip b { color: var(--text); display: block; font-size: 14px; margin-bottom: 2px; }
+  .tip .c { color: var(--accent); font-weight: 700; }
+
+  .golden {
+    position: fixed; z-index: 30; width: 74px; height: 74px; cursor: pointer;
+    animation: gIn .5s ease, bob 1.6s ease-in-out infinite alternate .5s;
+    filter: drop-shadow(0 0 14px rgba(255,204,51,.9));
+  }
+  @keyframes gIn { from { transform: scale(0) rotate(-90deg); opacity: 0; } }
+  @keyframes bob { to { transform: translateY(-8px) rotate(8deg); } }
+  .golden.out { animation: gOut .5s ease forwards; }
+  @keyframes gOut { to { transform: scale(0); opacity: 0; } }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 60;
+    display: flex; flex-direction: column; gap: 6px; align-items: center; pointer-events: none; width: max-content; max-width: 92vw;
+  }
+  .toast div {
+    background: var(--text); color: var(--bg); font-weight: 700; font-size: 14px; padding: 9px 16px; border-radius: 12px;
+    animation: tIn .3s ease, tOut .4s ease 3.2s forwards; text-align: center;
+  }
+  @keyframes tIn { from { transform: translateY(14px); opacity: 0; } }
+  @keyframes tOut { to { opacity: 0; transform: translateY(8px); } }
+
+  .modal { position: fixed; inset: 0; background: rgba(5,6,15,.7); backdrop-filter: blur(3px); z-index: 70; display: flex; align-items: center; justify-content: center; padding: 16px; }
+  .sheet { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 22px; width: min(100%, 440px); max-height: 88vh; overflow-y: auto; position: relative; }
+  .sheet h2 { font-size: 20px; margin-bottom: 12px; }
+  .sheet .x { position: absolute; top: 12px; right: 12px; }
+  .stats { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; font-size: 14px; color: var(--muted); margin-bottom: 16px; }
+  .stats b { color: var(--text); text-align: right; font-variant-numeric: tabular-nums; }
+  .achs { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 6px; margin-bottom: 16px; }
+  .ach { height: 46px; border-radius: 10px; background: var(--bg2); border: 1px solid var(--line); display: grid; place-items: center; font-size: 22px; }
+  .ach:not(.got) { filter: grayscale(1) brightness(.4); }
+  .danger { font: inherit; font-weight: 700; font-size: 14px; padding: 9px 14px; border-radius: 10px; cursor: pointer; background: transparent; color: var(--accent2); border: 1px solid rgba(255,93,143,.4); }
+  .sheet p { color: var(--muted); font-size: 14px; line-height: 1.6; margin-bottom: 10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="back" href="../">← 게임 목록</a>
+    <div class="iconBtns">
+      <button class="ib" id="statBtn">📊 기록</button>
+      <button class="ib" id="helpBtn">❔ 도움말</button>
+    </div>
+  </div>
+
+  <div class="layout">
+    <section class="left">
+      <div class="bakery"><b id="bakeryName">우리 동네</b> 쿠키 공장</div>
+      <div class="count" id="count">0<small>개</small></div>
+      <div class="cps">초당 <b id="cps">0</b>개</div>
+      <div class="buffs" id="buffs"></div>
+      <div class="cookieArea" id="cookieArea">
+        <svg id="cookie" viewBox="0 0 200 200" aria-label="쿠키 굽기">
+          <defs>
+            <radialGradient id="cg" cx="40%" cy="35%" r="70%">
+              <stop offset="0" stop-color="#f0b673"/><stop offset=".7" stop-color="#d08a4c"/><stop offset="1" stop-color="#a8642e"/>
+            </radialGradient>
+          </defs>
+          <path d="M100 8 C128 6 150 18 166 36 C186 52 194 78 192 104 C194 132 180 158 160 174 C140 192 112 196 88 192 C60 190 36 176 22 154 C8 132 6 104 10 80 C16 54 36 30 60 18 C72 12 86 8 100 8Z" fill="url(#cg)"/>
+          <g fill="#5a3418">
+            <ellipse cx="70" cy="60" rx="11" ry="9"/><ellipse cx="128" cy="52" rx="9" ry="8"/><ellipse cx="150" cy="100" rx="11" ry="10"/>
+            <ellipse cx="98" cy="102" rx="12" ry="10"/><ellipse cx="54" cy="118" rx="10" ry="9"/><ellipse cx="118" cy="148" rx="11" ry="9"/>
+            <ellipse cx="74" cy="160" rx="8" ry="7"/><ellipse cx="160" cy="140" rx="7" ry="6"/><ellipse cx="38" cy="84" rx="6" ry="5"/>
+          </g>
+          <g fill="rgba(255,255,255,.18)"><ellipse cx="66" cy="56" rx="4" ry="2.5"/><ellipse cx="94" cy="98" rx="4" ry="2.5"/><ellipse cx="146" cy="96" rx="4" ry="2.5"/></g>
+        </svg>
+      </div>
+      <div class="clickInfo">클릭 한 번에 <b id="perClick">1</b>개</div>
+
+      <div class="milk">
+        <h4><span>🏆 업적</span><span id="achCount">0 / 0</span></h4>
+        <div class="bar"><i id="achBar" style="width:0%"></i></div>
+        <p>업적을 하나 달성할 때마다 전체 생산량이 <b style="color:var(--ok)">+2%</b> 늘어나요.</p>
+      </div>
+    </section>
+
+    <section>
+      <div class="panel">
+        <h3>업그레이드</h3>
+        <div class="upgrades" id="upgrades"></div>
+      </div>
+      <div class="panel">
+        <h3>건물
+          <span class="seg" id="buyAmt"><button data-n="1" class="on">1개</button><button data-n="10">10개</button><button data-n="100">100개</button></span>
+        </h3>
+        <div id="buildings"></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div class="tip" id="tip" hidden></div>
+<div class="toast" id="toast"></div>
+
+<div class="modal" id="statModal" hidden>
+  <div class="sheet">
+    <button class="ib x" data-close>✕</button>
+    <h2>📊 기록</h2>
+    <div class="stats" id="statList"></div>
+    <h2 style="font-size:16px">🏆 업적</h2>
+    <div class="achs" id="achList"></div>
+    <button class="danger" id="resetBtn">처음부터 다시 하기</button>
+  </div>
+</div>
+
+<div class="modal" id="helpModal" hidden>
+  <div class="sheet">
+    <button class="ib x" data-close>✕</button>
+    <h2>❔ 쿠키 공장 하는 법</h2>
+    <p>🍪 <b>큰 쿠키를 클릭</b>해서 쿠키를 구워요.</p>
+    <p>🏭 쿠키로 <b>건물</b>을 사면 자동으로 쿠키가 생산돼요. 같은 건물을 살수록 가격이 조금씩 올라요.</p>
+    <p>⬆️ 건물을 일정 개수 모으면 <b>업그레이드</b>가 열려요. 생산량이 크게 늘어나요.</p>
+    <p>✨ 가끔 나타나는 <b>황금 쿠키</b>를 놓치지 마세요! 큰 보너스를 줘요.</p>
+    <p>💤 창을 닫아도 쿠키는 구워져요. 다시 오면 자리를 비운 동안 생산량의 절반(최대 12시간)을 받아요.</p>
+    <p>💾 진행 상황은 이 브라우저에 자동 저장돼요.</p>
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const SAVE_KEY = 'cookie-factory-v1';
+
+  // ---------- 숫자 표시 (만/억/조…) ----------
+  const UNITS = ['', '만', '억', '조', '경', '해', '자', '양', '구', '간'];
+  function fmt(n, dec = 0) {
+    if (!isFinite(n)) return '∞';
+    if (n < 1e4) return n < 100 && dec ? n.toFixed(dec).replace(/\.0+$/, '') : Math.floor(n).toLocaleString();
+    const i = Math.min(UNITS.length - 1, Math.floor(Math.log10(n) / 4));
+    const v = n / Math.pow(1e4, i);
+    return (v >= 1000 ? Math.floor(v).toLocaleString() : v.toFixed(v >= 100 ? 1 : 2).replace(/\.?0+$/, '')) + UNITS[i];
+  }
+
+  // ---------- 데이터 ----------
+  const BUILDINGS = [
+    { id: 'baker',   name: '견습 제빵사', icon: '🧑‍🍳', cost: 15,      cps: 0.1,    desc: '열심히 쿠키를 굽는 새내기 제빵사' },
+    { id: 'oven',    name: '쿠키 오븐',   icon: '🔥',   cost: 120,     cps: 1,      desc: '24시간 꺼지지 않는 튼튼한 오븐' },
+    { id: 'shop',    name: '동네 빵집',   icon: '🏠',   cost: 1300,    cps: 9,      desc: '골목마다 생기는 쿠키 전문점' },
+    { id: 'farm',    name: '밀가루 농장', icon: '🌾',   cost: 14000,   cps: 50,     desc: '쿠키 재료를 직접 길러요' },
+    { id: 'mine',    name: '초콜릿 광산', icon: '⛏️',   cost: 150000,  cps: 280,    desc: '땅속 깊은 곳의 초코칩 광맥' },
+    { id: 'factory', name: '쿠키 공장',   icon: '🏭',   cost: 1.6e6,   cps: 1500,   desc: '컨베이어 벨트 위로 쏟아지는 쿠키' },
+    { id: 'lab',     name: '반죽 연구소', icon: '🧪',   cost: 2.2e7,   cps: 8500,   desc: '더 맛있는 쿠키를 과학으로' },
+    { id: 'rocket',  name: '우주 베이커리', icon: '🚀', cost: 3.5e8,   cps: 48000,  desc: '무중력에서 굽는 완벽한 쿠키' },
+    { id: 'portal',  name: '쿠키 차원문', icon: '🌀',   cost: 5.5e9,   cps: 280000, desc: '쿠키로 가득한 평행 세계와 연결' },
+    { id: 'time',    name: '시간 오븐',   icon: '⏳',   cost: 8e10,    cps: 1.7e6,  desc: '미래에 구울 쿠키를 지금 가져와요' },
+  ];
+  const TIERS = [[1, 10, '⭐'], [10, 60, '🌟'], [25, 600, '💫'], [50, 8000, '👑'], [100, 2e5, '💎']];
+  const UPGRADES = [];
+  BUILDINGS.forEach((b, bi) => TIERS.forEach(([need, mul, mark], ti) => UPGRADES.push({
+    id: `${b.id}-${ti}`, icon: b.icon, mark, name: `${b.name} 강화 ${ti + 1}`,
+    desc: `${b.name}의 생산량이 2배가 돼요.`, cost: b.cost * mul,
+    unlock: s => s.owned[b.id] >= need, apply: m => { m.b[b.id] *= 2; },
+  })));
+  [[100, 1], [1000, 50], [1.5e4, 300], [2e5, 1000], [3e6, 2000], [5e7, 4000]].forEach(([cost, clicks], i) => UPGRADES.push({
+    id: `click-${i}`, icon: '👆', mark: '', name: `단단한 손가락 ${i + 1}`,
+    desc: i < 3 ? '클릭 한 번에 얻는 쿠키가 2배가 돼요.' : '클릭할 때 초당 생산량의 2%를 추가로 얻어요.',
+    cost, unlock: s => s.clicks >= clicks, apply: m => { if (i < 3) m.click *= 2; else m.clickCps += 0.02; },
+  }));
+  [[1e5, 5e4], [1e7, 5e6], [1e9, 5e8], [1e11, 5e10]].forEach(([cost, baked], i) => UPGRADES.push({
+    id: `flavor-${i}`, icon: ['🍫', '🥛', '🍯', '🌈'][i], mark: '', name: ['진한 초코칩', '고소한 우유', '꿀 한 스푼', '무지개 설탕'][i],
+    desc: '모든 생산량이 +25% 늘어나요.', cost, unlock: s => s.totalBaked >= baked, apply: m => { m.global *= 1.25; },
+  }));
+  [[3e5, 3], [3e8, 10]].forEach(([cost, gold], i) => UPGRADES.push({
+    id: `lucky-${i}`, icon: '🍀', mark: '', name: ['행운의 네잎클로버', '황금 반죽'][i],
+    desc: '황금 쿠키가 더 자주 나타나고 더 오래 머물러요.', cost, unlock: s => s.goldenClicks >= gold, apply: m => { m.luck *= 1.6; },
+  }));
+
+  const ACHS = [
+    ['첫 쿠키', '🍪', s => s.totalBaked >= 1], ['쿠키 100개', '🥠', s => s.totalBaked >= 100],
+    ['쿠키 1만 개', '🧁', s => s.totalBaked >= 1e4], ['쿠키 100만 개', '🎂', s => s.totalBaked >= 1e6],
+    ['쿠키 1억 개', '🏰', s => s.totalBaked >= 1e8], ['쿠키 1조 개', '🌍', s => s.totalBaked >= 1e12],
+    ['클릭 100번', '👆', s => s.clicks >= 100], ['클릭 1,000번', '✌️', s => s.clicks >= 1000], ['클릭 5,000번', '🖐️', s => s.clicks >= 5000],
+    ['초당 10개', '⏱️', (s, cps) => cps >= 10], ['초당 1,000개', '⚡', (s, cps) => cps >= 1000], ['초당 100만 개', '🌋', (s, cps) => cps >= 1e6],
+    ['건물 10채', '🏘️', s => totalOwned(s) >= 10], ['건물 100채', '🏙️', s => totalOwned(s) >= 100], ['건물 300채', '🌆', s => totalOwned(s) >= 300],
+    ['황금 쿠키 1개', '✨', s => s.goldenClicks >= 1], ['황금 쿠키 10개', '🌠', s => s.goldenClicks >= 10],
+    ['모든 건물 보유', '🗺️', s => BUILDINGS.every(b => s.owned[b.id] > 0)], ['업그레이드 20개', '📈', s => s.bought.length >= 20],
+    ['시간 오븐 보유', '⌛', s => s.owned.time >= 1],
+  ];
+  const totalOwned = s => Object.values(s.owned).reduce((a, b) => a + b, 0);
+
+  // ---------- 상태 ----------
+  function fresh() {
+    return {
+      cookies: 0, totalBaked: 0, clicks: 0, clickBaked: 0, goldenClicks: 0,
+      owned: Object.fromEntries(BUILDINGS.map(b => [b.id, 0])),
+      bought: [], achs: [], name: '우리 동네', start: Date.now(), last: Date.now(),
+    };
+  }
+  let S = fresh();
+  try {
+    const raw = JSON.parse(localStorage.getItem(SAVE_KEY));
+    if (raw && typeof raw === 'object') {
+      S = { ...fresh(), ...raw, owned: { ...fresh().owned, ...(raw.owned || {}) } };
+    }
+  } catch {}
+  function save() { S.last = Date.now(); try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch {} }
+
+  // 버프: { kind, mult, until }
+  let buffs = [];
+
+  // ---------- 계산 ----------
+  let M;
+  function recompute() {
+    M = { b: Object.fromEntries(BUILDINGS.map(b => [b.id, 1])), click: 1, clickCps: 0, global: 1, luck: 1 };
+    for (const id of S.bought) { const u = UPGRADES.find(x => x.id === id); if (u) u.apply(M); }
+    M.global *= 1 + 0.02 * S.achs.length;
+  }
+  const buffMult = kind => buffs.filter(b => b.kind === kind).reduce((a, b) => a * b.mult, 1);
+  function baseCps() {
+    return BUILDINGS.reduce((sum, b) => sum + S.owned[b.id] * b.cps * M.b[b.id], 0) * M.global;
+  }
+  const cps = () => baseCps() * buffMult('cps');
+  const perClick = () => (1 * M.click + baseCps() * M.clickCps) * buffMult('click');
+  const priceOf = (b, n = 1) => {
+    const own = S.owned[b.id];
+    // 등비수열 합: cost * 1.15^own * (1.15^n - 1) / 0.15
+    return Math.ceil(b.cost * Math.pow(1.15, own) * (Math.pow(1.15, n) - 1) / 0.15);
+  };
+
+  // ---------- 오프라인 보상 ----------
+  recompute();
+  {
+    const away = Math.min((Date.now() - (S.last || Date.now())) / 1000, 12 * 3600);
+    const gain = away > 30 ? baseCps() * away * 0.5 : 0;
+    if (gain >= 1) {
+      S.cookies += gain; S.totalBaked += gain;
+      setTimeout(() => toast(`💤 자리를 비운 ${fmtTime(away)} 동안 쿠키 ${fmt(gain)}개를 구웠어요!`), 600);
+    }
+  }
+  function fmtTime(sec) {
+    const h = Math.floor(sec / 3600), m = Math.floor(sec / 60) % 60;
+    return h ? `${h}시간 ${m}분` : m ? `${m}분` : `${Math.floor(sec)}초`;
+  }
+
+  // ---------- 쿠키 클릭 ----------
+  const cookieEl = $('cookie'), area = $('cookieArea');
+  cookieEl.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    const n = perClick();
+    S.cookies += n; S.totalBaked += n; S.clicks++; S.clickBaked += n;
+    cookieEl.classList.add('press');
+    const r = area.getBoundingClientRect();
+    const x = e.clientX - r.left, y = e.clientY - r.top;
+    const f = document.createElement('div');
+    f.className = 'float'; f.textContent = '+' + fmt(n, 1);
+    f.style.left = x - 20 + (Math.random() * 20 - 10) + 'px'; f.style.top = y - 30 + 'px';
+    area.appendChild(f); setTimeout(() => f.remove(), 1000);
+    for (let i = 0; i < 3; i++) crumb(x, y);
+    pop();
+    updateTop();
+  });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => cookieEl.addEventListener(ev, () => cookieEl.classList.remove('press')));
+
+  function crumb(x, y) {
+    const c = document.createElement('div');
+    c.className = 'crumb';
+    c.style.left = x + 'px'; c.style.top = y + 'px';
+    area.appendChild(c);
+    const dx = (Math.random() - .5) * 140, dy = 60 + Math.random() * 80;
+    c.animate([{ transform: 'translate(0,0) rotate(0)', opacity: 1 }, { transform: `translate(${dx}px, ${dy}px) rotate(${dx * 4}deg)`, opacity: 0 }],
+      { duration: 700, easing: 'cubic-bezier(.2,.6,.4,1)' }).onfinish = () => c.remove();
+  }
+
+  let actx;
+  function pop(f = 300) {
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      const o = actx.createOscillator(), g = actx.createGain(), now = actx.currentTime;
+      o.type = 'triangle'; o.frequency.setValueAtTime(f + Math.random() * 80, now); o.frequency.exponentialRampToValueAtTime(f / 3, now + .07);
+      g.gain.setValueAtTime(.06, now); g.gain.exponentialRampToValueAtTime(.0001, now + .08);
+      o.connect(g).connect(actx.destination); o.start(); o.stop(now + .09);
+    } catch {}
+  }
+
+  // ---------- 건물 ----------
+  let buyN = 1;
+  const bEls = {};
+  function buildStore() {
+    const box = $('buildings');
+    BUILDINGS.forEach(b => {
+      const d = document.createElement('div');
+      d.className = 'bld';
+      d.innerHTML = `<div class="ic">${b.icon}</div><div><div class="nm"></div><div class="ds"></div><div class="cost"></div></div><div class="own"></div>`;
+      d.addEventListener('click', () => buy(b));
+      tipFor(d, () => {
+        if (isLocked(b)) return '<b>???</b>앞 건물을 먼저 모아 보세요.';
+        const each = b.cps * M.b[b.id] * M.global;
+        const total = each * S.owned[b.id];
+        return `<b>${b.icon} ${b.name}</b>${b.desc}<br>1채당 초당 <span class="c">${fmt(each, 1)}</span>개` +
+          (S.owned[b.id] ? `<br>${S.owned[b.id]}채가 초당 <span class="c">${fmt(total, 1)}</span>개 생산 (${baseCps() ? Math.round(total / baseCps() * 100) : 0}%)` : '');
+      });
+      box.appendChild(d);
+      bEls[b.id] = d;
+    });
+  }
+  const isLocked = b => {
+    const i = BUILDINGS.indexOf(b);
+    return i > 0 && S.owned[b.id] === 0 && S.owned[BUILDINGS[i - 1].id] === 0 && S.totalBaked < b.cost * 0.6;
+  };
+  function buy(b) {
+    if (isLocked(b)) return;
+    const p = priceOf(b, buyN);
+    if (S.cookies < p) { shake(bEls[b.id]); return; }
+    S.cookies -= p; S.owned[b.id] += buyN;
+    pop(500);
+    renderAll();
+  }
+  function shake(el) { el.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, { transform: 'translateX(0)' }], { duration: 200 }); }
+
+  function renderStore() {
+    BUILDINGS.forEach((b, i) => {
+      const d = bEls[b.id];
+      const locked = isLocked(b);
+      // 잠긴 건물은 바로 다음 1개만 보이기
+      const prevLocked = i > 0 && isLocked(BUILDINGS[i - 1]);
+      d.hidden = prevLocked;
+      const p = priceOf(b, buyN);
+      d.classList.toggle('locked', locked);
+      d.classList.toggle('can', !locked && S.cookies >= p);
+      d.querySelector('.nm').textContent = locked ? '???' : b.name;
+      d.querySelector('.ic').textContent = locked ? '❓' : b.icon;
+      d.querySelector('.ds').textContent = locked ? '아직 알 수 없는 건물' : `초당 +${fmt(b.cps * M.b[b.id] * M.global * buyN, 1)}개`;
+      const c = d.querySelector('.cost');
+      c.textContent = `🍪 ${fmt(p)}` + (buyN > 1 ? ` (${buyN}개)` : '');
+      c.classList.toggle('no', S.cookies < p);
+      d.querySelector('.own').textContent = S.owned[b.id] || '';
+    });
+  }
+  $('buyAmt').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    buyN = +b.dataset.n;
+    $('buyAmt').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    renderStore();
+  });
+
+  // ---------- 업그레이드 ----------
+  let upgKey = null;
+  function availableUpgrades() {
+    return UPGRADES.filter(u => !S.bought.includes(u.id) && u.unlock(S)).sort((a, b) => a.cost - b.cost);
+  }
+  function renderUpgrades() {
+    const list = availableUpgrades();
+    const key = list.map(u => u.id).join();
+    const box = $('upgrades');
+    if (key !== upgKey) {
+      upgKey = key;
+      box.innerHTML = '';
+      if (!list.length) box.innerHTML = '<span class="empty">건물을 모으면 업그레이드가 나타나요.</span>';
+      list.forEach(u => {
+        const d = document.createElement('div');
+        d.className = 'upg'; d.dataset.id = u.id;
+        d.textContent = u.icon;
+        if (u.mark) { const m = document.createElement('span'); m.textContent = u.mark; m.style.cssText = 'position:absolute;right:-2px;bottom:-4px;font-size:15px'; d.appendChild(m); }
+        d.addEventListener('click', () => {
+          if (S.cookies < u.cost) { shake(d); return; }
+          S.cookies -= u.cost; S.bought.push(u.id);
+          recompute(); pop(700);
+          toast(`⬆️ ${u.name} 구입!`);
+          hideTip(); renderAll();
+        });
+        tipFor(d, () => `<b>${u.icon} ${u.name}</b>${u.desc}<br>가격 <span class="c">🍪 ${fmt(u.cost)}</span>`);
+        box.appendChild(d);
+      });
+    }
+    box.querySelectorAll('.upg').forEach(d => {
+      const u = UPGRADES.find(x => x.id === d.dataset.id);
+      d.classList.toggle('can', S.cookies >= u.cost);
+    });
+  }
+
+  // ---------- 툴팁 ----------
+  const tip = $('tip');
+  let tipSrc = null, tipFn = null;
+  function tipFor(el, fn) {
+    el.addEventListener('pointerenter', e => { if (e.pointerType !== 'mouse') return; tipSrc = el; tipFn = fn; showTip(e); });
+    el.addEventListener('pointermove', e => { if (tipSrc === el) placeTip(e); });
+    el.addEventListener('pointerleave', () => { if (tipSrc === el) hideTip(); });
+  }
+  function showTip(e) { tip.innerHTML = tipFn(); tip.hidden = false; placeTip(e); }
+  function placeTip(e) {
+    const w = tip.offsetWidth, h = tip.offsetHeight;
+    let x = e.clientX - w - 16, y = e.clientY - h / 2;
+    if (x < 8) x = e.clientX + 16;
+    y = Math.max(8, Math.min(window.innerHeight - h - 8, y));
+    tip.style.left = x + 'px'; tip.style.top = y + 'px';
+  }
+  function hideTip() { tip.hidden = true; tipSrc = null; }
+
+  // ---------- 황금 쿠키 ----------
+  let goldenEl = null, nextGolden = Date.now() + rand(40, 90) * 1000;
+  function rand(a, b) { return a + Math.random() * (b - a); }
+  function spawnGolden() {
+    const g = document.createElement('div');
+    g.className = 'golden';
+    g.innerHTML = `<svg viewBox="0 0 100 100"><defs><radialGradient id="gg" cx="40%" cy="35%"><stop offset="0" stop-color="#fff3b0"/><stop offset=".6" stop-color="#ffcc33"/><stop offset="1" stop-color="#d49a00"/></radialGradient></defs><path d="M50 4 C70 4 92 20 96 46 C98 72 80 94 52 96 C26 98 6 80 4 54 C2 28 24 4 50 4Z" fill="url(#gg)"/><g fill="#b07a00"><circle cx="34" cy="32" r="6"/><circle cx="64" cy="28" r="5"/><circle cx="72" cy="56" r="6"/><circle cx="46" cy="54" r="6"/><circle cx="30" cy="70" r="5"/><circle cx="58" cy="78" r="5"/></g></svg>`;
+    g.style.left = rand(20, window.innerWidth - 100) + 'px';
+    g.style.top = rand(80, window.innerHeight - 120) + 'px';
+    g.addEventListener('pointerdown', e => { e.preventDefault(); clickGolden(); });
+    document.body.appendChild(g);
+    goldenEl = g;
+    const life = 13000 * M.luck;
+    g._timer = setTimeout(() => removeGolden(), life);
+  }
+  function removeGolden() {
+    if (!goldenEl) return;
+    const g = goldenEl; goldenEl = null;
+    clearTimeout(g._timer);
+    g.classList.add('out'); setTimeout(() => g.remove(), 500);
+    nextGolden = Date.now() + rand(60, 150) / M.luck * 1000;
+  }
+  function clickGolden() {
+    S.goldenClicks++;
+    const roll = Math.random();
+    if (roll < 0.45) {
+      const gain = Math.max(13, Math.min(S.cookies * 0.15, cps() * 900) + 13);
+      S.cookies += gain; S.totalBaked += gain;
+      toast(`✨ 행운! 쿠키 ${fmt(gain)}개 획득!`);
+    } else if (roll < 0.85) {
+      buffs.push({ kind: 'cps', mult: 7, until: Date.now() + 77000, label: '🔥 광란 ×7' });
+      toast('🔥 쿠키 광란! 77초 동안 생산량 ×7');
+    } else {
+      buffs.push({ kind: 'click', mult: 77, until: Date.now() + 13000, label: '👆 클릭 폭주 ×77', gold: true });
+      toast('👆 클릭 폭주! 13초 동안 클릭 ×77');
+    }
+    [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => pop(f), i * 60));
+    removeGolden();
+    renderAll();
+  }
+
+  // ---------- 업적 ----------
+  function checkAchs() {
+    const c = cps();
+    ACHS.forEach(([name, icon, test], i) => {
+      if (!S.achs.includes(i) && test(S, c)) {
+        S.achs.push(i); recompute();
+        toast(`🏆 업적 달성: ${icon} ${name} (생산량 +2%)`);
+      }
+    });
+  }
+
+  // ---------- 화면 갱신 ----------
+  function updateTop() {
+    $('count').innerHTML = `${fmt(S.cookies)}<small>개</small>`;
+    document.title = `${fmt(S.cookies)}개 · 쿠키 공장`;
+  }
+  function renderAll() {
+    updateTop();
+    $('cps').textContent = fmt(cps(), 1);
+    $('perClick').textContent = fmt(perClick(), 1);
+    $('bakeryName').textContent = S.name;
+    $('achCount').textContent = `${S.achs.length} / ${ACHS.length}`;
+    $('achBar').style.width = (S.achs.length / ACHS.length * 100) + '%';
+    const now = Date.now();
+    $('buffs').innerHTML = buffs.map(b => `<span class="buff ${b.gold ? 'gold' : ''}">${b.label} · ${Math.ceil((b.until - now) / 1000)}초</span>`).join('');
+    renderStore(); renderUpgrades();
+    if (tipSrc && !tip.hidden) tip.innerHTML = tipFn();
+  }
+
+  let toastBox = $('toast');
+  function toast(msg) {
+    const d = document.createElement('div'); d.textContent = msg; toastBox.appendChild(d);
+    while (toastBox.children.length > 3) toastBox.firstChild.remove();
+    setTimeout(() => d.remove(), 3700);
+  }
+
+  // ---------- 모달 ----------
+  function openStats() {
+    const played = (Date.now() - S.start) / 1000;
+    $('statList').innerHTML = [
+      ['보유 쿠키', fmt(S.cookies)], ['지금까지 구운 쿠키', fmt(S.totalBaked)], ['초당 생산량', fmt(cps(), 1)],
+      ['클릭 횟수', S.clicks.toLocaleString()], ['클릭으로 구운 쿠키', fmt(S.clickBaked)], ['보유 건물', totalOwned(S).toLocaleString() + '채'],
+      ['구입한 업그레이드', S.bought.length + '개'], ['잡은 황금 쿠키', S.goldenClicks + '개'], ['플레이 시간', fmtTime(played)],
+    ].map(([k, v]) => `<span>${k}</span><b>${v}</b>`).join('');
+    $('achList').innerHTML = ACHS.map(([n, ic], i) => `<div class="ach ${S.achs.includes(i) ? 'got' : ''}" title="${n}">${ic}</div>`).join('');
+    $('statModal').hidden = false;
+  }
+  $('statBtn').onclick = openStats;
+  $('helpBtn').onclick = () => { $('helpModal').hidden = false; };
+  document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', e => {
+    if (e.target === m || e.target.closest('[data-close]')) m.hidden = true;
+  }));
+  let resetArm = 0;
+  $('resetBtn').onclick = () => {
+    if (Date.now() - resetArm > 3000) { resetArm = Date.now(); $('resetBtn').textContent = '정말요? 한 번 더 누르면 초기화돼요'; return; }
+    S = fresh(); buffs = []; recompute(); save(); upgKey = null;
+    $('resetBtn').textContent = '처음부터 다시 하기';
+    $('statModal').hidden = true; renderAll(); toast('새로운 쿠키 공장을 시작했어요!');
+  };
+  $('bakeryName').onclick = () => {
+    const n = prompt('쿠키 공장 이름을 지어 주세요 (최대 10자)', S.name);
+    if (n && n.trim()) { S.name = n.trim().slice(0, 10); renderAll(); save(); }
+  };
+
+  // ---------- 루프 ----------
+  let last = performance.now(), uiAcc = 0, saveAcc = 0;
+  function loop(t) {
+    const dt = Math.min(1, (t - last) / 1000); last = t;
+    const gain = cps() * dt;
+    S.cookies += gain; S.totalBaked += gain;
+    const now = Date.now();
+    const before = buffs.length;
+    buffs = buffs.filter(b => b.until > now);
+    if (!goldenEl && now > nextGolden && !document.hidden) spawnGolden();
+    uiAcc += dt; saveAcc += dt;
+    updateTop();
+    if (uiAcc > 0.2 || before !== buffs.length) { uiAcc = 0; checkAchs(); renderAll(); }
+    if (saveAcc > 5) { saveAcc = 0; save(); }
+    requestAnimationFrame(loop);
+  }
+  // 탭이 숨겨져도 생산은 계속되도록 (rAF가 멈추는 동안)
+  let lastWall = Date.now();
+  setInterval(() => {
+    const now = Date.now();
+    if (document.hidden) {
+      const sec = Math.min((now - lastWall) / 1000, 12 * 3600);
+      const gain = cps() * sec; S.cookies += gain; S.totalBaked += gain;
+      last = performance.now();
+    }
+    lastWall = now;
+  }, 1000);
+  document.addEventListener('visibilitychange', () => { last = performance.now(); lastWall = Date.now(); save(); });
+  window.addEventListener('pagehide', save);
+
+  buildStore(); renderAll();
+  if (!S.clicks && !S.totalBaked) setTimeout(() => toast('🍪 큰 쿠키를 눌러 굽기 시작하세요!'), 400);
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

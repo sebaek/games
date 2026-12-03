@@ -226,7 +226,7 @@
   // ---------- 화면 전환 ----------
   function show(id) {
     for (const s of ['lobby', 'waiting', 'game']) $(s).hidden = s !== id;
-    if (id === 'game') requestAnimationFrame(resize);
+    if (id === 'game') { resize(); setTimeout(resize, 50); }
   }
   let toastTimer;
   function toast(msg) {
@@ -422,8 +422,11 @@
     return mode === 'local' || (turn === myColor && conn);
   }
 
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) resize(); });
+
   function cellAt(e) {
     const r = cv.getBoundingClientRect();
+    if (!px || Math.abs(px / (window.devicePixelRatio || 1) - r.width) > 2) resize();
     const s = px / r.width;
     const x = Math.round(((e.clientX - r.left) * s - margin) / gap);
     const y = Math.round(((e.clientY - r.top) * s - margin) / gap);

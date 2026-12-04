@@ -36,7 +36,7 @@
     <span class="logo">SEBAEK.GAMES</span>
   </div>
   <canvas id="cv"></canvas>
-  <p class="help" id="help"><b>탭 · 클릭 · 스페이스</b>로 반대쪽 벽으로 점프! 떨어지는 아기 고양이를 받아 주세요 🐱</p>
+  <p class="help" id="help"><b>탭 · 클릭 · 스페이스</b>로 반대쪽 벽으로 점프! 벽에 붙어 있으면 미끄러져 내려가요 🐱</p>
 </div>
 
 <script>
@@ -47,7 +47,8 @@
   const LX = WALL + 20, RX = VW - WALL - 20;   // 강아지가 붙는 x 위치
   const PR = 19;                        // 강아지 반지름
   const JUMP_T = 0.36;                  // 점프 시간(초)
-  const JUMP_UP = 105;                  // 점프 동안 추가로 오르는 높이
+  const JUMP_RISE = 150;                // 점프 한 번에 오르는 높이
+  const SLIDE0 = 45, SLIDE_MAX = 190;   // 벽에서 미끄러지는 속도 (오래 붙어 있을수록 빨라짐)
   const PX_PER_M = 40;                  // 40px = 1m
 
   const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
@@ -63,7 +64,7 @@
   let P, objs, walls, water, cam, t, spawn, stats, parts, floats, shake, overT, newRec;
 
   function reset() {
-    P = { x: LX, alt: 0, side: 'L', air: false, jt: 0, from: 'L', alt0: 0, stun: 0, inv: 0, face: 1, run: 0, buffer: 0 };
+    P = { x: LX, alt: 0, side: 'L', air: false, jt: 0, from: 'L', alt0: 0, stun: 0, inv: 0, face: 1, run: 0, buffer: 0, cling: 0, slide: 0 };
     objs = []; walls = []; parts = []; floats = [];
     water = { alt: -340, v: 0 };
     cam = { alt: -VH * 0.38 };
@@ -73,7 +74,6 @@
   }
   const heightM = () => Math.max(0, Math.floor(stats.maxAlt / PX_PER_M));
   const level = () => Math.min(1, heightM() / 600);      // 0 → 1 (600m에서 최고 난이도)
-  const climbSpeed = () => 150 + 60 * level();
   const score = () => heightM() + stats.saved * 30 + stats.bonus;
 
   // ================== 입력 ==================
@@ -167,27 +167,32 @@
   // ================== 갱신 ==================
   function update(dt) {
     t += dt;
-    const cs = climbSpeed();
     // --- 강아지 ---
     if (P.inv > 0) P.inv -= dt;
     if (P.stun > 0) {
       P.stun -= dt;
-      P.alt -= 120 * dt;          // 기절해서 미끄러짐
+      P.alt -= 170 * dt;          // 기절해서 주르륵 미끄러짐
+      P.slide = 170;
       if (P.air) { P.air = false; P.x = P.side === 'L' ? LX : RX; }
     } else if (P.air) {
       P.jt += dt / JUMP_T;
       const k = Math.min(1, P.jt), e = 1 - Math.pow(1 - k, 2);
       const fx = P.from === 'L' ? LX : RX, tx = P.from === 'L' ? RX : LX;
       P.x = fx + (tx - fx) * e;
-      P.alt = P.alt0 + cs * JUMP_T * k + JUMP_UP * Math.sin(k * Math.PI / 2);
+      P.alt = P.alt0 + JUMP_RISE * Math.sin(k * Math.PI / 2);
+      P.slide = 0;
       if (k >= 1) {
-        P.air = false; P.side = P.from === 'L' ? 'R' : 'L'; P.x = tx;
+        P.air = false; P.side = P.from === 'L' ? 'R' : 'L'; P.x = tx; P.cling = 0;
         dust(P.x, P.alt);
         if (P.buffer > 0) { P.buffer = 0; jump(); }
       }
     } else {
-      P.alt += cs * dt;
+      // 벽에 붙어 있으면 점점 빨라지며 미끄러져 내려간다
+      P.cling += dt;
+      P.slide = Math.min(SLIDE_MAX, SLIDE0 + P.cling * 120);
+      P.alt -= P.slide * dt;
       P.run += dt * 12;
+      slideFx(dt);
     }
     if (P.buffer > 0) P.buffer -= dt;
     stats.maxAlt = Math.max(stats.maxAlt, P.alt);
@@ -219,7 +224,7 @@
     objs = objs.filter(o => !o.dead && !(o.saved && o.life <= 0));
 
     // --- 물 ---
-    const baseW = 105 + 165 * level();
+    const baseW = 70 + 150 * level();
     const gap = P.alt - water.alt;
     const catchUp = gap > 460 ? (gap - 460) * 1.4 : 0;   // 너무 멀어지면 빨리 따라온다
     water.v = baseW + catchUp;
@@ -273,6 +278,16 @@
   }
   function burst(x, alt, c, n, hearts) {
     for (let i = 0; i < n; i++) parts.push({ x, alt, vx: rand(-140, 140), va: rand(60, 260), life: rand(0.4, 0.8), c, s: rand(3, 6), heart: hearts && i % 2 === 0 });
+  }
+  let slideAcc = 0;
+  function slideFx(dt) {
+    // 발톱으로 벽을 긁는 먼지
+    slideAcc += dt * (P.slide / 40);
+    while (slideAcc > 1) {
+      slideAcc -= 1;
+      const wx = P.side === 'L' ? WALL + 2 : VW - WALL - 2;
+      parts.push({ x: wx, alt: P.alt - 12 + rand(-4, 4), vx: (P.side === 'L' ? 1 : -1) * rand(10, 50), va: rand(20, 90), life: rand(0.25, 0.5), c: P.slide > 120 ? 'rgba(255,230,180,.9)' : 'rgba(255,255,255,.7)', s: rand(2, 4) });
+    }
   }
   function dust(x, alt) {
     for (let i = 0; i < 5; i++) parts.push({ x, alt: alt - 10, vx: (x < VW / 2 ? 1 : -1) * rand(20, 90), va: rand(-30, 60), life: rand(0.25, 0.45), c: 'rgba(255,255,255,.7)', s: rand(2, 4) });
@@ -383,7 +398,7 @@
     const flip = (P.air ? (P.from === 'L' ? 1 : -1) : (P.side === 'L' ? -1 : 1));
     ctx.scale(flip, 1);
     if (P.inv > 0 && Math.floor(t * 12) % 2) ctx.globalAlpha = 0.5;
-    const legs = P.air ? 0 : Math.sin(P.run) * 4;
+    const legs = P.air ? 0 : Math.sin(P.run * 2) * Math.min(2, P.slide / 60);
     // 꼬리
     ctx.strokeStyle = '#e0a060'; ctx.lineWidth = 5; ctx.lineCap = 'round';
     ctx.beginPath(); ctx.moveTo(-14, -2); ctx.quadraticCurveTo(-26, -14 + Math.sin(t * 14) * 4, -20, -22); ctx.stroke();
@@ -420,6 +435,19 @@
     }
   }
 
+  function drawSlideMarks() {
+    if (P.air || state !== 'play') return;
+    const wx = P.side === 'L' ? WALL - 1 : VW - WALL + 1, y = sy(P.alt);
+    const len = Math.min(60, P.slide * 0.35);
+    ctx.strokeStyle = 'rgba(255,240,200,.55)'; ctx.lineWidth = 2;
+    for (let i = -1; i <= 1; i++) {
+      ctx.beginPath(); ctx.moveTo(wx + i * 3 * (P.side === 'L' ? -1 : 1), y - 6); ctx.lineTo(wx + i * 3 * (P.side === 'L' ? -1 : 1), y - 6 - len); ctx.stroke();
+    }
+    if (P.slide > 120) {
+      ctx.fillStyle = '#fff'; ctx.font = '14px Jua, Pretendard, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('스르륵…', P.x + (P.side === 'L' ? 34 : -34), y - 26);
+    }
+  }
   function drawKitten(o) {
     const x = o.x, y = sy(o.alt);
     if (y < -40 || y > VH + 60) return;
@@ -574,7 +602,7 @@
     ctx.lineWidth = 8; ctx.strokeStyle = '#1b2040'; ctx.strokeText('냥냥 구조대', VW / 2, VH * 0.22);
     ctx.fillStyle = '#ffcc33'; ctx.fillText('냥냥 구조대', VW / 2, VH * 0.22);
     ctx.font = '18px Jua, Pretendard, sans-serif'; ctx.fillStyle = '#fff';
-    ['골목 벽을 타고 올라가며', '떨어지는 아기 고양이를 구해 주세요!', '아래에서 차오르는 물을 조심해요 💧'].forEach((s, i) => {
+    ['벽에 붙으면 주르륵 미끄러져요!', '쉬지 말고 점프해서 올라가며', '떨어지는 아기 고양이를 구해 주세요 💧'].forEach((s, i) => {
       ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(14,16,32,.8)'; ctx.strokeText(s, VW / 2, VH * 0.3 + i * 28); ctx.fillText(s, VW / 2, VH * 0.3 + i * 28);
     });
     const pulse = 1 + Math.sin(t * 4) * 0.04;
@@ -598,6 +626,7 @@
     for (const w of walls) drawWallObs(w);
     for (const o of objs) if (o.type === 'kitten') drawKitten(o);
     for (const o of objs) if (o.type === 'pot') drawPot(o); else if (o.type === 'crow') drawCrow(o);
+    drawSlideMarks();
     if (state !== 'over' || overT < 0.3) drawDog();
     drawParts();
     drawWater();

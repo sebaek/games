@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>도원결의 · 방치 삼국지 · SEBAEK GAMES</title>
+<meta name="description" content="유비·관우·장비와 함께 난세를 헤쳐 나가는 방치형 삼국지. 탭 한 번으로 싸우고, 꺼 둬도 성장해요.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gowun+Batang:wght@400;700&display=swap">
+<style>
+  :root { --bg: #17110d; --panel: #2a1f17; --paper: #f4e7c9; --paper2: #ead9b2; --ink: #2b1d12; --red: #b8322a; --gold: #e8b64a; --muted: #b9a68a; --green: #3f9a5a; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: "Pretendard", system-ui, sans-serif; color: var(--paper);
+    background: radial-gradient(ellipse at top, #3a2618 0%, var(--bg) 60%) fixed;
+    display: flex; justify-content: center; overscroll-behavior: none;
+    -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+  }
+  .app { width: 100%; max-width: 480px; min-height: 100%; display: flex; flex-direction: column; }
+  .top { display: flex; align-items: center; gap: 8px; padding: 8px 10px 4px; }
+  .back { color: var(--muted); text-decoration: none; font-size: 14px; white-space: nowrap; }
+  .title { flex: 1; text-align: center; font-family: "Black Han Sans", sans-serif; font-size: 20px; color: var(--gold); letter-spacing: 1px; text-shadow: 0 2px 0 #000; }
+  .ib { font: inherit; font-size: 13px; color: var(--paper); background: #00000055; border: 1px solid #ffffff22; border-radius: 9px; padding: 4px 9px; cursor: pointer; }
+  .res { display: flex; gap: 6px; padding: 4px 10px 6px; }
+  .chip { flex: 1; display: flex; align-items: center; gap: 6px; background: #00000066; border: 1px solid #e8b64a33; border-radius: 12px; padding: 5px 10px; font-weight: 900; font-size: 15px; min-width: 0; }
+  .chip .ic { font-size: 16px; }
+  .chip small { color: var(--muted); font-weight: 700; font-size: 11px; margin-left: auto; white-space: nowrap; }
+  .stage { padding: 0 10px 6px; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 800; }
+  .stage .ch { color: var(--gold); white-space: nowrap; }
+  .pips { flex: 1; display: flex; gap: 3px; }
+  .pip { flex: 1; height: 7px; border-radius: 4px; background: #ffffff1c; }
+  .pip.on { background: var(--gold); }
+  .pip.boss { background: #ffffff1c; outline: 1px solid var(--red); }
+  .pip.boss.on { background: var(--red); }
+  .wrap { position: relative; margin: 0 10px; border-radius: 14px; overflow: hidden; border: 2px solid #6b4a2b; box-shadow: 0 8px 20px #0008; }
+  canvas#cv { width: 100%; display: block; touch-action: manipulation; cursor: pointer; }
+  .bossbtn { position: absolute; right: 8px; top: 8px; border: 2px solid #fff; background: var(--red); color: #fff; font-weight: 900; border-radius: 12px; padding: 6px 12px; font-size: 13px; display: none; box-shadow: 0 3px 0 #0006; cursor: pointer; animation: pulse 1.2s infinite; }
+  @keyframes pulse { 50% { transform: scale(1.06); } }
+  .skills { display: flex; gap: 8px; padding: 8px 10px 6px; }
+  .sk { position: relative; flex: 1; aspect-ratio: 1 / 1; max-height: 86px; border-radius: 16px; border: 2px solid #6b4a2b; background: linear-gradient(#3a2a1e, #22180f); overflow: hidden; cursor: pointer; padding: 0; color: inherit; font: inherit; }
+  .sk img { position: absolute; width: 150%; left: -25%; top: -8%; pointer-events: none; }
+  .sk .cd { position: absolute; left: 0; right: 0; bottom: 0; background: #000b; pointer-events: none; }
+  .sk .nm { position: absolute; left: 0; right: 0; bottom: 0; font-size: 11px; font-weight: 900; text-align: center; padding: 2px 0 3px; background: linear-gradient(transparent, #000d 40%); pointer-events: none; }
+  .sk .tm { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 18px; text-shadow: 0 2px 2px #000; pointer-events: none; }
+  .sk.ready { border-color: var(--gold); box-shadow: 0 0 0 2px #e8b64a55, 0 0 14px #e8b64a66; }
+  .sk.active { border-color: #fff; box-shadow: 0 0 16px #fff; }
+  .sk.locked { opacity: .35; cursor: default; }
+  .tabs { display: flex; gap: 5px; padding: 4px 10px 0; }
+  .tab { flex: 1; position: relative; border: 0; border-radius: 12px 12px 0 0; padding: 10px 0 9px; background: var(--panel); color: var(--muted); font: inherit; font-weight: 900; font-size: 14px; cursor: pointer; }
+  .tab.on { background: var(--paper); color: var(--ink); }
+  .tab .dot { position: absolute; top: 6px; right: 12px; width: 8px; height: 8px; border-radius: 50%; background: var(--red); display: none; }
+  .tab .dot.show { display: block; }
+  .panel { background: var(--paper); color: var(--ink); margin: 0 10px 14px; border-radius: 0 0 14px 14px; padding: 6px 8px 10px; min-height: 300px; }
+  .bar { display: flex; align-items: center; gap: 6px; padding: 6px 4px 8px; font-size: 13px; font-weight: 800; color: #6d5a44; }
+  .bar .sp { flex: 1; }
+  .seg { display: flex; background: var(--paper2); border-radius: 10px; padding: 2px; }
+  .seg button { border: 0; background: none; font: inherit; font-weight: 900; font-size: 12px; padding: 5px 10px; border-radius: 8px; color: #6d5a44; cursor: pointer; }
+  .seg button.on { background: var(--ink); color: var(--paper); }
+  .row { display: flex; align-items: center; gap: 10px; padding: 8px 4px; border-top: 1px solid #2b1d1214; }
+  .por { width: 56px; height: 56px; flex: none; border-radius: 14px; background: linear-gradient(#f9eed4, #e2cb9b); overflow: hidden; position: relative; border: 2px solid #c9a86a; }
+  .por img { position: absolute; width: 160%; left: -30%; top: -6%; }
+  .por .q { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 26px; color: #b9a68a; font-weight: 900; }
+  .info { flex: 1; min-width: 0; }
+  .nm { font-weight: 900; font-size: 16px; }
+  .nm .lv { font-size: 12px; color: var(--red); margin-left: 4px; }
+  .nm .tt { font-size: 12px; color: #8a7357; margin-left: 4px; font-weight: 700; }
+  .sub { font-size: 12px; color: #6d5a44; margin-top: 2px; line-height: 1.35; }
+  .buy { flex: none; border: 0; border-radius: 12px; padding: 7px 8px; min-width: 96px; background: var(--red); color: #fff; font: inherit; font-weight: 900; font-size: 14px; cursor: pointer; box-shadow: 0 3px 0 #7a1f19; }
+  .buy small { display: block; font-size: 11px; font-weight: 700; opacity: .9; }
+  .buy:disabled { background: #c8b48f; box-shadow: 0 3px 0 #a8946f; color: #f4e7c9; cursor: default; }
+  .buy:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 #7a1f19; }
+  .buy.gray { background: #6d5a44; box-shadow: 0 3px 0 #4a3b2b; }
+  .meter { height: 7px; background: #2b1d1218; border-radius: 4px; overflow: hidden; margin-top: 5px; }
+  .meter i { display: block; height: 100%; background: linear-gradient(90deg, #e07a5f, var(--red)); }
+  .ep { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+  .ep button { border: 1px solid #c9a86a; background: #fff8e6; color: var(--ink); font: inherit; font-size: 12px; font-weight: 800; border-radius: 9px; padding: 4px 8px; cursor: pointer; position: relative; }
+  .ep button:disabled { opacity: .45; cursor: default; }
+  .ep button.new::after { content: ''; position: absolute; top: -3px; right: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--red); }
+  .chap { padding: 10px 6px; border-top: 1px solid #2b1d1214; }
+  .chap h3 { font-family: "Black Han Sans", sans-serif; font-weight: 400; font-size: 18px; }
+  .chap h3 small { font-family: Pretendard, sans-serif; font-size: 12px; color: #8a7357; margin-left: 6px; }
+  .chap .sc { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+  .chap .sc button { border: 0; background: var(--ink); color: var(--paper); font: inherit; font-size: 12px; font-weight: 800; border-radius: 9px; padding: 5px 9px; cursor: pointer; }
+  .chap .sc button:disabled { background: #c8b48f; cursor: default; }
+  .chap.lock { opacity: .5; }
+  .stats { font-size: 12px; color: #6d5a44; padding: 10px 6px 2px; line-height: 1.7; border-top: 1px solid #2b1d1214; }
+  .help { color: var(--muted); font-size: 12px; text-align: center; padding: 0 10px 14px; }
+
+  /* 이야기 장면 */
+  .story { position: fixed; inset: 0; z-index: 60; display: none; background: #000; }
+  .story.on { display: block; }
+  .story .art { position: absolute; inset: 0; background: #000 center / cover no-repeat; transition: opacity .4s; }
+  .story .art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 35%, #000c 75%); }
+  .story .face { position: absolute; bottom: 168px; height: 46vh; max-height: 330px; pointer-events: none; filter: drop-shadow(0 6px 10px #000a); transition: opacity .25s, transform .25s; }
+  .story .face.l { left: max(2vw, calc(50% - 250px)); }
+  .story .face.r { right: max(2vw, calc(50% - 250px)); transform: scaleX(-1); }
+  .story .box { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); width: calc(100% - 24px); max-width: 480px; min-height: 140px; background: var(--paper); color: var(--ink); border: 3px solid #6b4a2b; border-radius: 16px; padding: 22px 18px 26px; font-family: "Gowun Batang", serif; font-size: 17px; line-height: 1.65; box-shadow: 0 10px 30px #000a; }
+  .story .who { position: absolute; top: -15px; left: 14px; background: var(--red); color: #fff; font-family: Pretendard, sans-serif; font-weight: 900; font-size: 15px; padding: 3px 14px; border-radius: 10px; border: 2px solid #fff3; }
+  .story .who.n { background: #6b4a2b; }
+  .story .who.sys { background: #2f6db0; }
+  .story .nx { position: absolute; right: 14px; bottom: 6px; font-family: Pretendard, sans-serif; font-size: 12px; color: #8a7357; animation: blink 1s infinite; }
+  .story .skip { position: absolute; top: 12px; right: 12px; z-index: 2; }
+  .story .ttl { position: absolute; top: 18%; left: 0; right: 0; text-align: center; font-family: "Black Han Sans", sans-serif; font-size: 34px; color: var(--gold); text-shadow: 0 3px 0 #000, 0 0 20px #000; opacity: 0; transition: opacity .6s; }
+  .story .ttl small { display: block; font-size: 16px; color: #fff; margin-bottom: 6px; font-family: Pretendard, sans-serif; font-weight: 800; }
+  @keyframes blink { 50% { opacity: .3; } }
+
+  .modal { position: fixed; inset: 0; z-index: 70; display: none; align-items: center; justify-content: center; background: #000a; padding: 20px; }
+  .modal.on { display: flex; }
+  .card { width: 100%; max-width: 360px; background: var(--paper); color: var(--ink); border: 3px solid #6b4a2b; border-radius: 18px; padding: 20px; text-align: center; }
+  .card h2 { font-family: "Black Han Sans", sans-serif; font-weight: 400; font-size: 24px; margin-bottom: 8px; }
+  .card p { line-height: 1.6; margin-bottom: 14px; }
+  .card .big { font-size: 26px; font-weight: 900; color: var(--red); }
+  .toast { position: fixed; left: 50%; top: 70px; transform: translateX(-50%); z-index: 80; background: #000d; border: 1px solid var(--gold); color: var(--paper); font-weight: 800; font-size: 14px; padding: 8px 16px; border-radius: 20px; opacity: 0; transition: opacity .3s; pointer-events: none; white-space: nowrap; }
+  .toast.on { opacity: 1; }
+</style>
+<script src="../bug.js" defer></script>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <a class="back" href="../">← 게임 목록</a>
+    <div class="title">도원결의</div>
+    <button class="ib" id="muteBtn">🔊</button>
+  </div>
+  <div class="res">
+    <div class="chip"><span class="ic">💰</span><span id="gold">0</span><small id="gps"></small></div>
+    <div class="chip"><span class="ic">⚔️</span><span id="dps">0</span><small>초당 피해</small></div>
+  </div>
+  <div class="stage"><span class="ch" id="chName"></span><div class="pips" id="pips"></div></div>
+  <div class="wrap" id="wrap">
+    <canvas id="cv"></canvas>
+    <button class="bossbtn" id="bossBtn">⚔ 보스 도전</button>
+  </div>
+  <div class="skills" id="skills"></div>
+  <div class="tabs" id="tabs">
+    <button class="tab on" data-t="gen">장수<span class="dot"></span></button>
+    <button class="tab" data-t="train">훈련<span class="dot"></span></button>
+    <button class="tab" data-t="bond">인연<span class="dot"></span></button>
+    <button class="tab" data-t="map">연대기<span class="dot"></span></button>
+  </div>
+  <div class="panel" id="panel"></div>
+  <p class="help">화면을 탭하면 공격! 장수는 알아서 싸우고, 게임을 꺼 둬도 군자금이 쌓여요.</p>
+</div>
+
+<div class="story" id="story">
+  <div class="art" id="stArt"></div>
+  <div class="ttl" id="stTtl"></div>
+  <img class="face l" id="stFace" alt="">
+  <button class="ib skip" id="stSkip">건너뛰기 ≫</button>
+  <div class="box" id="stBox"><span class="who" id="stWho"></span><div id="stText"></div><span class="nx">▼ 탭</span></div>
+</div>
+<div class="modal" id="modal"><div class="card" id="modalCard"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+'use strict';
+// =====================================================================
+//  기본
+// =====================================================================
+const W = 480, H = 300, GROUND = 268;
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+const $ = id => document.getElementById(id);
+const rand = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const TAU = Math.PI * 2;
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+};
+// 큰 수는 만·억·조로
+function fmt(n) {
+  n = Math.floor(n);
+  if (n < 1e4) return n.toLocaleString();
+  const u = ['만', '억', '조', '경', '해', '자', '양'];
+  let i = -1;
+  while (n >= 1e4 && i < u.length - 1) { n /= 1e4; i++; }
+  return (n < 10 ? n.toFixed(2) : n < 100 ? n.toFixed(1) : Math.floor(n)) + u[i];
+}
+function fmtTime(s) {
+  s = Math.floor(s);
+  const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60);
+  return h ? `${h}시간 ${m}분` : m ? `${m}분 ${s % 60}초` : `${s}초`;
+}
+
+// =====================================================================
+//  그림
+// =====================================================================
+const IMG = {}, WHITE = {};
+const ASSETS = ['liubei', 'guanyu', 'zhangfei', 'zhaoyun', 'e_yellow', 'e_jung', 'e_zhangjiao', 'e_dong', 'e_huaxiong', 'e_lubu', 'bg1', 'bg2', 'st_oath', 'st_hulao'];
+for (const k of ASSETS) {
+  const im = new Image();
+  im.onload = () => {
+    IMG[k] = im;
+    if (!k.startsWith('bg') && !k.startsWith('st_')) {
+      const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
+      const x = c.getContext('2d'); x.drawImage(im, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+      WHITE[k] = c;
+    }
+  };
+  im.src = `img/${k}.webp`;
+}
+const src = k => `img/${k}.webp`;
+
+// =====================================================================
+//  데이터: 장수 · 장 · 훈련
+// =====================================================================
+const GENS = [
+  { id: 'liubei', name: '유비', zi: '현덕', color: '#3f9a5a', cost: 10, dps: 2, tap: 1,
+    desc: '인덕의 군주. 레벨이 오를수록 탭 공격도 강해져요.',
+    skill: { name: '인덕', desc: '20초 동안 얻는 군자금 2배', cd: 90, dur: 20 } },
+  { id: 'guanyu', name: '관우', zi: '운장', color: '#2e7d4f', cost: 60, dps: 9,
+    desc: '청룡언월도의 무신. 묵직한 한 방이 일품.',
+    skill: { name: '청룡언월도', desc: '전체 공격력 ×25 의 일격', cd: 30, dur: 0 } },
+  { id: 'zhangfei', name: '장비', zi: '익덕', color: '#4b4b5e', cost: 400, dps: 45,
+    desc: '장팔사모의 맹장. 우렁찬 함성으로 아군을 북돋아요.',
+    skill: { name: '장판교의 일갈', desc: '10초 동안 장수 공격력 2배', cd: 60, dur: 10 } },
+  { id: 'zhaoyun', name: '조운', zi: '자룡', color: '#5f86c9', cost: 6000, dps: 600,
+    desc: '백마의 창술가. 2장에서 합류해요.',
+    skill: { name: '일기당천', desc: '10초 동안 초당 12번 자동 탭', cd: 75, dur: 10 } },
+];
+const GEN = Object.fromEntries(GENS.map(g => [g.id, g]));
+const ENEMY = {
+  e_yellow:    { name: '황건적', h: 92 },
+  e_jung:      { name: '황건 장수 정원지', h: 136, boss: true },
+  e_zhangjiao: { name: '천공장군 장각', h: 140, boss: true },
+  e_dong:      { name: '동탁군 병사', h: 96 },
+  e_huaxiong:  { name: '맹장 화웅', h: 146, boss: true },
+  e_lubu:      { name: '비장 여포', h: 160, boss: true },
+};
+const CHAPTERS = [
+  { name: '1장 황건적의 난', bg: 'bg1', mob: 'e_yellow', boss5: 'e_jung', boss10: 'e_zhangjiao',
+    start: 'oath', intro5: 'jung', end5: 'jung_end', intro10: 'zhangjiao', end10: 'ch1_end' },
+  { name: '2장 반동탁 연합', bg: 'bg2', mob: 'e_dong', boss5: 'e_huaxiong', boss10: 'e_lubu',
+    start: 'ch2_start', intro5: 'huaxiong', end5: 'huaxiong_end', join6: 'zhaoyun', intro10: 'lubu', end10: 'ch2_end' },
+];
+const ENDLESS = { name: '동탁 잔당 토벌', bg: 'bg2', mob: 'e_dong', boss5: 'e_huaxiong', boss10: 'e_lubu', endless: true };
+const chap = c => CHAPTERS[c - 1] || ENDLESS;
+const TRAIN = [
+  { id: 'drill', name: '군사 훈련', icon: '🛡️', desc: lv => `모든 장수 공격력 +${lv * 10}%`, cost: lv => 150 * Math.pow(1.6, lv) },
+  { id: 'weapon', name: '무기 단련', icon: '⚔️', desc: lv => `탭 공격력 +${lv * 25}%`, cost: lv => 80 * Math.pow(1.55, lv) },
+  { id: 'merchant', name: '상단 보호', icon: '💰', desc: lv => `얻는 군자금 +${lv * 8}%`, cost: lv => 300 * Math.pow(1.7, lv) },
+  { id: 'granary', name: '군량 비축', icon: '🌾', desc: lv => `비운 동안 수입 ${30 + lv * 10}% · 최대 ${8 + lv}시간`, cost: lv => 800 * Math.pow(2.2, lv), max: 7 },
+];
+const BOND_XP = [150, 700, 2400, 7200];   // 인연 단계별 필요 경험 (싸운 초 + 보스 처치 보너스)
+const EPISODES = {
+  liubei: [
+    { t: '뽕나무 아래의 꿈', s: '어려서 아버지를 여읜 유비는 어머니와 함께 짚신과 돗자리를 엮어 팔며 살았다. 집 앞에는 수레 덮개처럼 둥글게 자란 큰 뽕나무가 있었다. 어린 유비는 그 나무를 올려다보며 말했다. "나중에 나는 꼭 저런 덮개를 씌운 수레를 탈 거야." 그 꿈은 먼 훗날 진짜가 된다.' },
+    { t: '백성과 함께 가는 길', s: '신야를 떠날 때 수많은 백성이 유비를 따라 나섰다. 행렬은 하루에 겨우 십여 리를 나아갔다. 부하들이 백성을 두고 서두르자고 하자 유비는 고개를 저었다. "큰일을 하려면 사람이 근본이다. 나를 믿고 따라온 이들을 어찌 버리겠는가."' },
+  ],
+  guanyu: [
+    { t: '미염공', s: '관우의 수염은 가슴께까지 내려올 만큼 길고 아름다웠다. 사람들은 그를 \'아름다운 수염의 어른\', 미염공이라 불렀다. 겨울이면 수염이 상할까 비단 주머니에 넣어 다녔다는 이야기도 전한다.' },
+    { t: '천 리를 홀로', s: '조조 곁에 머물던 관우는 유비가 살아 있다는 소식을 듣자, 받은 재물을 모두 봉해 두고 길을 떠났다. 다섯 관문을 지나며 막아서는 장수들을 물리치고, 오직 형님을 찾아 천 리 길을 달렸다.' },
+  ],
+  zhangfei: [
+    { t: '도원의 주인', s: '장비는 탁군에서 술과 고기를 팔던 넉넉한 집안 사람이었다. 그는 아낌없이 재산을 털어 의용군을 모았다. 세 형제가 의형제를 맺은 복숭아 동산도 바로 장비 집의 뒤뜰이었다.' },
+    { t: '장판교의 일갈', s: '조조의 대군이 몰려오자 장비는 겨우 기병 스물을 데리고 장판교 위에 섰다. "연나라 사람 장비가 여기 있다! 목숨이 아깝지 않은 자는 나와 겨뤄 보아라!" 천둥 같은 고함에 조조군은 감히 다리를 건너지 못했다.' },
+  ],
+  zhaoyun: [
+    { t: '백마의 장수', s: '조운은 키가 여덟 자에 늠름한 장수였다. 공손찬 밑에 있을 때부터 그는 백성을 아끼는 주인을 찾고 있었다. 처음 유비를 만난 날, 조운은 그 사람이 자신이 찾던 주인임을 알아보았다.' },
+    { t: '장판파의 단기', s: '장판파에서 조운은 홀로 조조의 대군 속을 헤치고 들어가 유비의 어린 아들을 품에 안고 빠져나왔다. 적진을 몇 번이고 드나들었다는 그의 무용담은 오래도록 전해졌다.' },
+  ],
+};
+
+// =====================================================================
+//  이야기 장면
+// =====================================================================
+const N = 'n', S = 'sys';
+const SCENES = {
+  oath: { title: ['1장', '황건적의 난'], art: 'st_oath', lines: [
+    [N, '서기 184년, 한나라 말. 누런 두건을 두른 황건적이 들불처럼 일어나 백성을 괴롭히고 있었다.'],
+    [N, '탁군의 한 복숭아 동산. 뜻을 같이한 세 사나이가 술잔을 들었다.'],
+    ['liubei', '나라를 바로 세우고 백성을 편안히 하려는 뜻이 같으니, 오늘 우리 형제의 의를 맺읍시다.'],
+    ['guanyu', '한날한시에 태어나지는 못했어도, 한날한시에 죽기를 바라오.'],
+    ['zhangfei', '하하! 좋소! 오늘부터 형님들이오! 황건적 놈들에게 이 장비의 창맛을 보여 주겠소!'],
+    [N, '이렇게 의용군 수백 명과 함께, 세 형제의 이야기가 시작되었다.'],
+    [S, '화면을 탭하면 공격해요. 장수들은 알아서 싸워요. 군자금으로 장수를 단련해 앞으로 나아가세요!'],
+  ] },
+  jung: { art: 'bg1', lines: [
+    [N, '탁군을 노리고 황건적 장수 정원지가 대군을 이끌고 몰려왔다.'],
+    ['e_jung', '웬 촌뜨기 의용군이냐! 썩 비켜라!'],
+    ['zhangfei', '촌뜨기라고? 형님, 저놈은 제가 맡겠소!'],
+    [S, '보스는 30초 안에 쓰러뜨려야 해요. 실패하면 앞 단계에서 힘을 기른 뒤 다시 도전하세요.'],
+  ] },
+  jung_end: { art: 'bg1', lines: [
+    [N, '첫 싸움에서 큰 공을 세운 세 형제의 이름이 널리 알려지기 시작했다.'],
+    ['guanyu', '형님, 이제 시작일 뿐입니다. 황건의 우두머리가 아직 남아 있습니다.'],
+  ] },
+  zhangjiao: { art: 'bg1', lines: [
+    [N, '황건적의 우두머리, 스스로를 천공장군이라 부르는 장각. 그는 요술로 바람과 비를 부른다고 했다.'],
+    ['e_zhangjiao', '푸른 하늘은 이미 죽었다! 이제 누런 하늘이 설 것이다!'],
+    ['liubei', '백성을 속여 피를 흘리게 한 죄, 오늘 끝을 보리라.'],
+  ] },
+  ch1_end: { art: 'bg1', lines: [
+    [N, '장각이 쓰러지자 황건적의 기세는 크게 꺾였다.'],
+    ['liubei', '공을 세웠건만, 받은 것은 작은 고을의 벼슬 하나로구나.'],
+    ['guanyu', '때를 기다리십시오, 형님. 천하는 아직 형님을 필요로 합니다.'],
+    [N, '그 무렵 도성에서는 동탁이 어린 황제를 쥐고 흔들며 권세를 휘두르기 시작했다.'],
+    [S, '1장 클리어! 2장 「반동탁 연합」이 열렸어요.'],
+  ] },
+  ch2_start: { title: ['2장', '반동탁 연합'], art: 'bg2', lines: [
+    [N, '서기 190년. 폭정을 일삼는 동탁을 치기 위해 여러 제후가 군사를 일으켰다. 맹주는 원소였다.'],
+    ['zhangfei', '형님, 우리도 갑시다! 동탁 놈을 그냥 둘 순 없소!'],
+    ['liubei', '공손찬 장군의 진영에 함께하자. 우리의 힘을 보여 줄 때다.'],
+  ] },
+  huaxiong: { art: 'bg2', lines: [
+    [N, '사수관 앞. 동탁의 맹장 화웅이 연합군 장수들을 차례로 쓰러뜨렸다.'],
+    ['e_huaxiong', '연합군에는 사내가 하나도 없느냐! 나와라!'],
+    ['guanyu', '제가 나가 그 목을 가져오겠습니다.'],
+    [N, '조조가 따뜻하게 데운 술 한 잔을 건넸다. 관우는 잔을 내려놓은 채 말에 올랐다.'],
+    ['guanyu', '술은 돌아와서 마시겠소.'],
+  ] },
+  huaxiong_end: { art: 'bg2', lines: [
+    [N, '북소리가 채 그치기도 전에, 관우가 화웅을 쓰러뜨리고 돌아왔다.'],
+    [N, '관우가 잔을 들었다. 술은 아직 따뜻했다.'],
+    ['zhangfei', '역시 둘째 형님이오! 하하하!'],
+  ] },
+  zhaoyun: { art: 'bg2', join: 'zhaoyun', lines: [
+    [N, '공손찬의 진영에 하얀 갑옷을 입은 젊은 장수가 있었다.'],
+    ['zhaoyun', '상산 사람 조운, 자는 자룡입니다. 백성을 아끼는 주인을 찾고 있습니다.'],
+    ['liubei', '그대 같은 장수와 함께라면 천군만마를 얻은 것과 같소.'],
+    ['zhaoyun', '현덕 공의 뜻이 바로 제가 찾던 길입니다. 함께 싸우겠습니다!'],
+    [S, '조운이 합류했어요! 스킬 「일기당천」을 쓸 수 있어요.'],
+  ] },
+  lubu: { art: 'st_hulao', lines: [
+    [N, '호뢰관. 적토마를 탄 여포가 방천화극을 휘두르자 연합군이 맥없이 무너졌다.'],
+    ['e_lubu', '하찮은 것들! 나 여포를 막을 자가 있느냐!'],
+    ['zhangfei', '성을 세 번이나 바꾼 종놈아! 연나라 사람 장비가 여기 있다!'],
+    [N, '장비가 뛰어들고, 관우가 청룡언월도를 들어 거들고, 유비가 쌍검을 뽑았다. 세 형제가 여포 하나를 에워쌌다.'],
+  ] },
+  ch2_end: { art: 'st_hulao', lines: [
+    [N, '여포는 세 형제를 끝내 꺾지 못하고 관 안으로 물러났다.'],
+    [N, '겁을 먹은 동탁은 낙양을 불태우고 장안으로 도읍을 옮겼다.'],
+    ['liubei', '백성이 또 고통받는구나… 우리의 싸움은 이제 시작이다.'],
+    [S, '2장 클리어! 3장은 준비 중이에요. 그동안 「동탁 잔당 토벌」로 장수를 계속 키울 수 있어요.'],
+  ] },
+};
+const WHO = { n: '', sys: '안내', ...Object.fromEntries(GENS.map(g => [g.id, g.name])), ...Object.fromEntries(Object.entries(ENEMY).map(([k, v]) => [k, v.name])) };
+
+// =====================================================================
+//  저장 상태
+// =====================================================================
+function fresh() {
+  return {
+    v: 1, gold: 0, ch: 1, st: 1, kills: 0, farm: false,
+    gens: { liubei: { lv: 1, bond: 0, has: true }, guanyu: { lv: 0, bond: 0 }, zhangfei: { lv: 0, bond: 0 }, zhaoyun: { lv: 0, bond: 0 } },
+    up: { drill: 0, weapon: 0, merchant: 0, granary: 0 },
+    seen: {}, read: {}, last: Date.now(),
+    stats: { kills: 0, taps: 0, bosses: 0, gold: 0, play: 0 },
+  };
+}
+let G = store.get('dowon-save');
+if (!G || G.v !== 1) G = fresh();
+for (const g of GENS) G.gens[g.id] = Object.assign({ lv: 0, bond: 0 }, G.gens[g.id]);
+let muted = !!store.get('dowon-muted');
+function save() { G.last = Date.now(); store.set('dowon-save', G); }
+
+// =====================================================================
+//  계산
+// =====================================================================
+const gidx = () => (G.ch - 1) * 10 + (G.st - 1);
+const baseHp = g => 10 * Math.pow(1.75, g);
+const isBossStage = () => G.st === 5 || G.st === 10;
+const bondLv = id => { const b = G.gens[id].bond; let l = 0; while (l < BOND_XP.length && b >= BOND_XP[l]) l++; return l; };
+const owned = id => G.gens[id].has;
+const skillOn = id => buffs[id] > 0;
+function genDps(id, lv = G.gens[id].lv) {
+  if (!lv || !owned(id)) return 0;
+  const g = GEN[id];
+  return g.dps * lv * Math.pow(2, Math.floor(lv / 25)) * (1 + 0.3 * bondLv(id)) * (1 + 0.1 * G.up.drill);
+}
+const totalDps = () => GENS.reduce((s, g) => s + genDps(g.id), 0) * (skillOn('zhangfei') ? 2 : 1);
+const tapDmg = () => (1 + G.gens.liubei.lv + totalDps() * 0.03) * (1 + 0.25 * G.up.weapon);
+const goldMul = () => (1 + 0.08 * G.up.merchant) * (skillOn('liubei') ? 2 : 1);
+const CG = 1.13;   // 레벨당 비용 증가율
+const lvCost = (id, lv) => GEN[id].cost * Math.pow(CG, lv);
+function costFor(id, k) { const lv = G.gens[id].lv; return GEN[id].cost * Math.pow(CG, lv) * (Math.pow(CG, k) - 1) / (CG - 1); }
+function maxAfford(id) { const c0 = lvCost(id, G.gens[id].lv); return Math.max(0, Math.floor(Math.log(G.gold * (CG - 1) / c0 + 1) / Math.log(CG))); }
+const goldFor = (g, boss) => Math.ceil((baseHp(g) * 0.06 + 2) * (boss ? 7 : 1));
+
+// =====================================================================
+//  전투 상태
+// =====================================================================
+let enemy = null, walkT = 0, bossT = 0, bgX = 0, t = 0, shake = 0;
+const fx = [], nums = [], coins = [];
+const buffs = { liubei: 0, guanyu: 0, zhangfei: 0, zhaoyun: 0 };
+const cds = { liubei: 0, guanyu: 0, zhangfei: 0, zhaoyun: 0 };
+const atkT = { liubei: 0.2, guanyu: 0.45, zhangfei: 0.7, zhaoyun: 0.95 };
+const lunge = { liubei: 0, guanyu: 0, zhangfei: 0, zhaoyun: 0 };
+const SLOT = { liubei: [118, GROUND - 10], guanyu: [178, GROUND + 6], zhangfei: [62, GROUND + 10], zhaoyun: [232, GROUND - 4] };
+let autoTapAcc = 0, earnWin = [], paused = false;
+
+function spawnEnemy() {
+  const c = chap(G.ch), g = gidx(), boss = isBossStage() && !G.farm;
+  const kind = boss ? (G.st === 5 ? c.boss5 : c.boss10) : c.mob;
+  const hp = boss ? baseHp(g) * (G.st === 5 ? 8 : 12) : baseHp(g) * rand(0.9, 1.1);
+  enemy = { kind, hp, max: hp, boss, x: W + 80, tx: 372, hit: 0, die: 0, kb: 0, scale: boss ? 1 : rand(0.92, 1.05) };
+  bossT = boss ? 30 : 0;
+  if (boss) { sfx('boss'); }
+}
+function damage(d, x, y, big) {
+  if (!enemy || enemy.die || enemy.x > enemy.tx + 30) return;
+  enemy.hp -= d; enemy.hit = 0.08; enemy.kb = Math.min(10, enemy.kb + (big ? 10 : 3));
+  nums.push({ x: x ?? enemy.x + rand(-20, 20), y: y ?? GROUND - ENEMY[enemy.kind].h * 0.7, v: d, t: 0, big });
+  if (enemy.hp <= 0) killEnemy();
+}
+function killEnemy() {
+  const e = enemy, g = gidx();
+  e.die = 0.001;
+  const gold = goldFor(g, e.boss) * goldMul();
+  earn(gold);
+  for (let i = 0; i < (e.boss ? 16 : 6); i++) coins.push({ x: e.x, y: GROUND - 40, vx: rand(-120, 60), vy: rand(-260, -140), t: 0 });
+  G.stats.kills++;
+  sfx(e.boss ? 'bigdie' : 'die');
+  if (e.boss) {
+    G.stats.bosses++;
+    for (const gg of GENS) if (owned(gg.id)) G.gens[gg.id].bond += 40;
+    shake = 10;
+    const c = chap(G.ch), endScene = G.st === 5 ? c.end5 : c.end10;
+    if (endScene) queueScene(endScene);   // 끝 장면이 먼저, 다음 장 장면은 그 뒤
+    advanceStage();
+  } else {
+    G.kills++;
+    if (G.kills >= 10) {
+      G.kills = 0;
+      if (!G.farm) advanceStage();
+    }
+  }
+  walkT = 0.7;
+}
+function advanceStage() {
+  G.st++; G.kills = 0;
+  if (G.st > 10) {
+    G.st = 1; G.ch++;
+    const c = chap(G.ch);
+    if (c.start) queueScene(c.start);
+  }
+  const c = chap(G.ch);
+  if (G.st === 6 && c.join6) queueScene(c.join6);
+  if (isBossStage()) { const intro = G.st === 5 ? c.intro5 : c.intro10; if (intro) queueScene(intro); }
+  save();
+}
+function bossFail() {
+  toast('보스를 놓쳤어요! 힘을 기른 뒤 다시 도전하세요.');
+  G.st--; G.kills = 0; G.farm = true;
+  enemy = null; walkT = 0.5;
+  sfx('fail'); save();
+}
+function earn(gold) {
+  G.gold += gold; G.stats.gold += gold;
+  earnWin.push([t, gold]);
+}
+$('bossBtn').onclick = e => {
+  e.stopPropagation();
+  G.farm = false; G.kills = 0; G.st++;
+  const c = chap(G.ch), intro = G.st === 5 ? c.intro5 : c.intro10;
+  if (intro) queueScene(intro);
+  enemy = null; walkT = 0.3;
+};
+
+// =====================================================================
+//  입력: 탭 공격 · 스킬
+// =====================================================================
+cv.addEventListener('pointerdown', e => {
+  e.preventDefault(); audioInit();
+  if (paused) return;
+  const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
+  doTap(x, y);
+});
+function doTap(x, y) {
+  G.stats.taps++;
+  if (!enemy || enemy.die) return;
+  const tx = enemy.x + rand(-24, 24), ty = GROUND - ENEMY[enemy.kind].h * rand(0.35, 0.75);
+  fx.push({ k: 'tap', x: tx, y: ty, t: 0, a: rand(0, TAU) });
+  damage(tapDmg(), tx, ty - 10);
+  sfx('tap');
+}
+function useSkill(id) {
+  if (!owned(id) || cds[id] > 0 || paused) return;
+  const s = GEN[id].skill;
+  cds[id] = s.cd; buffs[id] = s.dur;
+  sfx('skill');
+  if (id === 'guanyu') {
+    lunge.guanyu = 0.4;
+    fx.push({ k: 'crescent', x: enemy ? enemy.x : 372, y: GROUND - 60, t: 0 });
+    shake = 12;
+    const d = Math.max(totalDps(), 5) * 25;
+    if (enemy && !enemy.die) damage(d, enemy.x, GROUND - 120, true);
+  }
+  if (id === 'zhangfei') { fx.push({ k: 'roar', x: SLOT.zhangfei[0], y: GROUND - 70, t: 0 }); shake = 8; }
+  if (id === 'liubei') fx.push({ k: 'aura', t: 0 });
+  toast(`${GEN[id].name} — ${s.name}!`);
+}
+
+// =====================================================================
+//  갱신
+// =====================================================================
+function update(dt) {
+  t += dt; G.stats.play += dt;
+  for (const id in cds) { if (cds[id] > 0) cds[id] = Math.max(0, cds[id] - dt); if (buffs[id] > 0) buffs[id] = Math.max(0, buffs[id] - dt); }
+  // 인연: 함께 싸운 시간
+  for (const g of GENS) if (owned(g.id)) {
+    const before = bondLv(g.id); G.gens[g.id].bond += dt;
+    if (bondLv(g.id) > before) { toast(`${g.name}와(과)의 인연이 깊어졌어요!`); sfx('bond'); markTabs(); }
+  }
+  // 적 등장
+  if (!enemy) {
+    walkT -= dt; bgX += 140 * dt;
+    if (walkT <= 0) spawnEnemy();
+  } else if (enemy.die) {
+    enemy.die += dt;
+    if (enemy.die > 0.55) enemy = null;
+  } else {
+    if (enemy.x > enemy.tx) { enemy.x = Math.max(enemy.tx, enemy.x - 520 * dt); bgX += 60 * dt; }
+    if (enemy.hit > 0) enemy.hit -= dt;
+    enemy.kb *= Math.pow(0.001, dt);
+    if (enemy.boss) { bossT -= dt; if (bossT <= 0) bossFail(); }
+  }
+  // 장수 자동 공격
+  const z = skillOn('zhangfei') ? 2 : 1;
+  for (const g of GENS) {
+    if (!owned(g.id) || !G.gens[g.id].lv) continue;
+    atkT[g.id] -= dt;
+    if (lunge[g.id] > 0) lunge[g.id] -= dt;
+    if (atkT[g.id] <= 0) {
+      atkT[g.id] += 1;
+      if (enemy && !enemy.die && enemy.x <= enemy.tx + 30) {
+        lunge[g.id] = 0.18;
+        fx.push({ k: 'slash', x: enemy.x + rand(-16, 10), y: GROUND - ENEMY[enemy.kind].h * rand(0.4, 0.7), t: 0, c: g.color, a: rand(-0.6, 0.6) });
+        damage(genDps(g.id) * z);
+        if (Math.random() < 0.5) sfx('hit');
+      }
+    }
+  }
+  // 조운: 자동 연타
+  if (skillOn('zhaoyun')) { autoTapAcc += dt * 12; while (autoTapAcc >= 1) { autoTapAcc--; if (enemy && !enemy.die) doTap(); } }
+  // 효과
+  for (const f of fx) f.t += dt;
+  for (let i = fx.length - 1; i >= 0; i--) if (fx[i].t > (fx[i].k === 'aura' ? 1.2 : fx[i].k === 'crescent' || fx[i].k === 'roar' ? 0.6 : 0.25)) fx.splice(i, 1);
+  for (const n of nums) { n.t += dt; n.y -= 40 * dt; }
+  for (let i = nums.length - 1; i >= 0; i--) if (nums[i].t > 0.8) nums.splice(i, 1);
+  for (const c of coins) {
+    c.t += dt;
+    if (c.t < 0.45) { c.vy += 700 * dt; c.x += c.vx * dt; c.y += c.vy * dt; if (c.y > GROUND) { c.y = GROUND; c.vy *= -0.4; } }
+    else { const k = Math.min(1, (c.t - 0.45) * 2.6); c.x += (18 - c.x) * k; c.y += (-10 - c.y) * k; }
+  }
+  for (let i = coins.length - 1; i >= 0; i--) if (coins[i].t > 1) { coins.splice(i, 1); if (Math.random() < 0.3) sfx('coin'); }
+  if (shake > 0) shake = Math.max(0, shake - dt * 30);
+  while (earnWin.length && earnWin[0][0] < t - 10) earnWin.shift();
+}
+
+// =====================================================================
+//  그리기
+// =====================================================================
+function drawSprite(k, x, y, h, flip, o = {}) {
+  const im = IMG[k];
+  if (!im) {
+    ctx.fillStyle = o.color || '#888'; ctx.beginPath(); ctx.ellipse(x, y - h / 2, h * 0.3, h / 2, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.font = '900 13px Pretendard, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(WHO[k] || k, x, y - h / 2);
+    return;
+  }
+  const w = h * im.width / im.height;
+  ctx.save(); ctx.translate(x, y);
+  if (flip) ctx.scale(-1, 1);
+  if (o.rot) ctx.rotate(o.rot);
+  if (o.alpha != null) ctx.globalAlpha = o.alpha;
+  ctx.drawImage(im, -w / 2, -h, w, h);
+  if (o.white && WHITE[k]) { ctx.globalAlpha = (o.alpha ?? 1) * o.white; ctx.drawImage(WHITE[k], -w / 2, -h, w, h); }
+  ctx.restore();
+}
+function drawBg() {
+  const k = chap(G.ch).bg, im = IMG[k];
+  if (!im) {
+    const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, G.ch === 1 ? '#f5d58a' : '#8a6a8a'); g.addColorStop(1, '#6b4a2b');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#5a3d22'; ctx.fillRect(0, GROUND, W, H - GROUND); return;
+  }
+  // 가로로 이어 붙이되, 하나 건너 좌우를 뒤집어 이음매를 숨긴다
+  const h = H, w = h * im.width / im.height, off = bgX % (w * 2);
+  for (let i = -1; i < 4; i++) {
+    const x = i * w - off;
+    if (x > W || x + w < 0) continue;
+    ctx.save(); ctx.translate(x + (i % 2 ? w : 0), 0); if (i % 2) ctx.scale(-1, 1);
+    ctx.drawImage(im, 0, 0, w, h); ctx.restore();
+  }
+}
+function drawShadow(x, y, w) { ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(x, y, w, w * 0.22, 0, 0, TAU); ctx.fill(); }
+function draw() {
+  ctx.setTransform(scale, 0, 0, scale, 0, 0);
+  if (shake > 0) ctx.translate(rand(-shake, shake) * 0.5, rand(-shake, shake) * 0.5);
+  drawBg();
+  // 유비의 인덕: 금빛 아우라
+  if (skillOn('liubei')) { ctx.fillStyle = `rgba(255,215,100,${0.08 + Math.sin(t * 4) * 0.04})`; ctx.fillRect(0, 0, W, H); }
+  // 장수 (뒤쪽부터)
+  const order = GENS.filter(g => owned(g.id) && G.gens[g.id].lv).sort((a, b) => SLOT[a.id][1] - SLOT[b.id][1]);
+  for (const g of order) {
+    const [sx, sy] = SLOT[g.id];
+    const l = lunge[g.id] > 0 ? Math.sin((lunge[g.id] / (g.id === 'guanyu' && lunge[g.id] > 0.2 ? 0.4 : 0.18)) * Math.PI) * (g.id === 'guanyu' && lunge[g.id] > 0.2 ? 60 : 16) : 0;
+    const bob = Math.sin(t * 3 + sx) * 2;
+    drawShadow(sx + l, sy, 26);
+    drawSprite(g.id, sx + l, sy + bob, 100, false, { color: g.color });
+    if (buffs[g.id] > 0 && GEN[g.id].skill.dur) {
+      ctx.strokeStyle = `rgba(255,230,140,${0.5 + Math.sin(t * 10) * 0.3})`; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(sx, sy, 30, 8, 0, 0, TAU); ctx.stroke();
+    }
+  }
+  // 적
+  if (enemy) {
+    const E = ENEMY[enemy.kind], h = E.h * enemy.scale, ex = enemy.x + enemy.kb;
+    const dieK = enemy.die ? Math.min(1, enemy.die / 0.55) : 0;
+    drawShadow(ex, GROUND + 2, h * 0.28 * (1 - dieK * 0.6));
+    drawSprite(enemy.kind, ex + dieK * 30, GROUND + dieK * 10, h, false, { white: enemy.hit > 0 ? 0.7 : 0, alpha: 1 - dieK, rot: dieK * 0.9, color: '#c9a23a' });
+    if (!enemy.die && enemy.x <= enemy.tx + 2) {
+      // 체력 바
+      const bw = enemy.boss ? 130 : 80, by = GROUND - h - 14, k = Math.max(0, enemy.hp / enemy.max);
+      ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(ex - bw / 2 - 2, by - 2, bw + 4, 10);
+      ctx.fillStyle = enemy.boss ? '#e0443a' : '#e8b64a'; ctx.fillRect(ex - bw / 2, by, bw * k, 6);
+      if (enemy.boss) {
+        txt(E.name, ex, by - 12, 15, '#fff');
+      }
+    }
+  }
+  // 효과
+  for (const f of fx) drawFx(f);
+  // 피해 숫자
+  for (const n of nums) {
+    ctx.globalAlpha = 1 - n.t / 0.8;
+    txt(fmt(n.v), n.x, n.y, n.big ? 26 : 16, n.big ? '#ffd23f' : '#fff');
+  }
+  ctx.globalAlpha = 1;
+  // 동전
+  for (const c of coins) { ctx.fillStyle = '#ffd23f'; ctx.strokeStyle = '#8a5a00'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(c.x, c.y, 5, 0, TAU); ctx.fill(); ctx.stroke(); }
+  // 보스 타이머
+  if (enemy && enemy.boss && !enemy.die) {
+    const k = clamp(bossT / 30, 0, 1);
+    ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(10, 10, W - 20, 12);
+    ctx.fillStyle = k < 0.3 ? '#ff5d5d' : '#ffd23f'; ctx.fillRect(12, 12, (W - 24) * k, 8);
+    txt(`⏳ ${bossT.toFixed(1)}초`, W / 2, 36, 14, k < 0.3 ? '#ff8a8a' : '#fff');
+  }
+  if (G.farm) txt('수련 중 — 준비되면 보스에 도전!', W / 2, 22, 13, '#ffe7a8');
+}
+function txt(s, x, y, px, c) {
+  ctx.font = `${px}px "Black Han Sans", Pretendard, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(3, px / 4); ctx.strokeStyle = 'rgba(30,18,10,.9)'; ctx.strokeText(s, x, y);
+  ctx.fillStyle = c; ctx.fillText(s, x, y);
+}
+function drawFx(f) {
+  if (f.k === 'slash') {
+    const k = f.t / 0.25;
+    ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.a);
+    ctx.globalAlpha = 1 - k; ctx.strokeStyle = '#fff'; ctx.lineWidth = 4 * (1 - k) + 1; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(0, 0, 26, -0.9 + k * 0.5, 0.9 + k * 0.5); ctx.stroke();
+    ctx.strokeStyle = f.c; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, 22, -0.8 + k * 0.5, 0.8 + k * 0.5); ctx.stroke();
+    ctx.restore(); ctx.globalAlpha = 1;
+  } else if (f.k === 'tap') {
+    const k = f.t / 0.25;
+    ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.a); ctx.globalAlpha = 1 - k;
+    ctx.fillStyle = '#fff6c8';
+    ctx.beginPath(); for (let i = 0; i < 8; i++) { const r = i % 2 ? 5 : 16 + k * 10, a = i * Math.PI / 4; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); } ctx.closePath(); ctx.fill();
+    ctx.restore(); ctx.globalAlpha = 1;
+  } else if (f.k === 'crescent') {
+    const k = f.t / 0.6;
+    ctx.save(); ctx.translate(f.x - 40 + k * 60, f.y); ctx.globalAlpha = 1 - k;
+    const g = ctx.createLinearGradient(-60, 0, 60, 0); g.addColorStop(0, 'rgba(120,255,170,0)'); g.addColorStop(0.6, 'rgba(160,255,190,.9)'); g.addColorStop(1, '#fff');
+    ctx.strokeStyle = g; ctx.lineWidth = 14 * (1 - k) + 3; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(-30, 0, 90, -1.0, 1.0); ctx.stroke();
+    ctx.restore(); ctx.globalAlpha = 1;
+  } else if (f.k === 'roar') {
+    const k = f.t / 0.6;
+    ctx.strokeStyle = `rgba(255,220,120,${1 - k})`; ctx.lineWidth = 4;
+    for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(f.x, f.y, 30 + k * 160 + i * 18, -0.7, 0.7); ctx.stroke(); }
+  } else if (f.k === 'aura') {
+    const k = f.t / 1.2;
+    ctx.fillStyle = `rgba(255,220,120,${0.35 * (1 - k)})`; ctx.fillRect(0, 0, W, H);
+  }
+}
+
+// =====================================================================
+//  화면 UI (DOM)
+// =====================================================================
+let tab = 'gen', buyMode = 1;
+document.querySelectorAll('.tab').forEach(b => b.onclick = () => { tab = b.dataset.t; document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === b)); if (tab === 'bond' || tab === 'map') markTabs(); renderPanel(); sfx('ui'); });
+
+function buildSkills() {
+  const box = $('skills'); box.innerHTML = '';
+  for (const g of GENS) {
+    const b = document.createElement('button'); b.className = 'sk'; b.id = 'sk_' + g.id;
+    b.innerHTML = `<img src="${src(g.id)}" alt=""><div class="cd"></div><div class="tm"></div><div class="nm">${g.skill.name}</div>`;
+    b.onclick = () => { audioInit(); if (!owned(g.id)) { toast(`${g.name}은(는) 아직 합류하지 않았어요.`); return; } if (cds[g.id] > 0) { toast(`${g.skill.name}: ${Math.ceil(cds[g.id])}초 뒤 사용 가능`); return; } useSkill(g.id); };
+    box.appendChild(b);
+  }
+}
+function updSkills() {
+  for (const g of GENS) {
+    const b = $('sk_' + g.id); if (!b) continue;
+    const own = owned(g.id), cd = cds[g.id], on = buffs[g.id] > 0;
+    b.classList.toggle('locked', !own);
+    b.classList.toggle('ready', own && cd <= 0);
+    b.classList.toggle('active', on);
+    b.querySelector('.cd').style.height = own ? (cd > 0 ? (cd / g.skill.cd * 100) + '%' : '0') : '100%';
+    b.querySelector('.tm').textContent = !own ? '🔒' : on ? Math.ceil(buffs[g.id]) : cd > 0 ? Math.ceil(cd) : '';
+  }
+}
+
+function por(id, has = true) { return `<div class="por">${has ? `<img src="${src(id)}" alt="">` : '<div class="q">?</div>'}</div>`; }
+function renderPanel() {
+  const p = $('panel');
+  if (tab === 'gen') {
+    p.innerHTML = `<div class="bar">장수 단련<span class="sp"></span><div class="seg" id="seg">${[1, 10, 0].map(m => `<button data-m="${m}" class="${buyMode === m ? 'on' : ''}">${m ? '×' + m : '최대'}</button>`).join('')}</div></div>` +
+      GENS.map(g => `<div class="row">${por(g.id, owned(g.id))}<div class="info"><div class="nm">${owned(g.id) ? g.name : '???'}<span class="tt">${owned(g.id) ? g.zi : ''}</span><span class="lv" id="lv_${g.id}"></span></div><div class="sub" id="ds_${g.id}"></div></div><button class="buy" id="b_${g.id}"></button></div>`).join('');
+    p.querySelectorAll('#seg button').forEach(b => b.onclick = () => { buyMode = +b.dataset.m; renderPanel(); });
+    for (const g of GENS) $('b_' + g.id).onclick = () => buyGen(g.id);
+  } else if (tab === 'train') {
+    p.innerHTML = `<div class="bar">군영 훈련<span class="sp"></span>군자금으로 군 전체를 강하게</div>` +
+      TRAIN.map(u => `<div class="row"><div class="por"><div class="q" style="font-size:28px">${u.icon}</div></div><div class="info"><div class="nm">${u.name}<span class="lv" id="ulv_${u.id}"></span></div><div class="sub" id="uds_${u.id}"></div></div><button class="buy" id="ub_${u.id}"></button></div>`).join('');
+    for (const u of TRAIN) $('ub_' + u.id).onclick = () => buyUp(u.id);
+  } else if (tab === 'bond') {
+    p.innerHTML = `<div class="bar">인연<span class="sp"></span>함께 싸울수록 깊어지고, 일화가 열려요</div>` +
+      GENS.map(g => {
+        const has = owned(g.id);
+        return `<div class="row" style="align-items:flex-start">${por(g.id, has)}<div class="info"><div class="nm">${has ? g.name : '???'}<span class="lv" id="bl_${g.id}"></span></div><div class="sub" id="bs_${g.id}">${has ? '' : '아직 만나지 못한 장수예요.'}</div>${has ? `<div class="meter"><i id="bm_${g.id}"></i></div><div class="ep">${EPISODES[g.id].map((e, i) => `<button id="ep_${g.id}_${i}">${e.t}</button>`).join('')}</div>` : ''}</div></div>`;
+      }).join('');
+    for (const g of GENS) EPISODES[g.id].forEach((e, i) => { const b = $(`ep_${g.id}_${i}`); if (b) b.onclick = () => readEpisode(g.id, i); });
+  } else {
+    const all = [...CHAPTERS, ...(G.ch > CHAPTERS.length ? [ENDLESS] : [])];
+    p.innerHTML = `<div class="bar">연대기<span class="sp"></span>본 장면은 다시 볼 수 있어요</div>` +
+      CHAPTERS.map((c, i) => {
+        const ids = [c.start, c.intro5, c.end5, c.join6, c.intro10, c.end10].filter(Boolean);
+        const lock = G.ch < i + 1;
+        return `<div class="chap ${lock ? 'lock' : ''}"><h3>${c.name}<small>${lock ? '잠김' : G.ch > i + 1 ? '완료' : `진행 중 · ${G.st}단계`}</small></h3><div class="sc">${ids.map(id => `<button data-s="${id}" ${G.seen[id] ? '' : 'disabled'}>${sceneName(id)}</button>`).join('')}</div></div>`;
+      }).join('') +
+      `<div class="chap lock"><h3>3장 군웅할거<small>준비 중</small></h3></div>` +
+      `<div class="stats">총 처치 ${fmt(G.stats.kills)} · 보스 ${G.stats.bosses} · 탭 ${fmt(G.stats.taps)}<br>모은 군자금 ${fmt(G.stats.gold)} · 플레이 ${fmtTime(G.stats.play)}<br><button class="buy gray" id="resetBtn" style="margin-top:8px;min-width:0;padding:5px 10px;font-size:12px">처음부터 다시</button></div>`;
+    p.querySelectorAll('[data-s]').forEach(b => b.onclick = () => playScene(b.dataset.s, true));
+    $('resetBtn').onclick = () => confirmReset();
+  }
+  updPanel();
+}
+function sceneName(id) {
+  return { oath: '도원결의', jung: '정원지의 습격', jung_end: '첫 승리', zhangjiao: '천공장군 장각', ch1_end: '난의 끝', ch2_start: '18제후의 맹세', huaxiong: '데운 술 한 잔', huaxiong_end: '아직 따뜻한 술', zhaoyun: '백마의 장수', lubu: '호뢰관', ch2_end: '불타는 낙양' }[id] || id;
+}
+function updPanel() {
+  const gold = G.gold;
+  if (tab === 'gen') {
+    for (const g of GENS) {
+      const has = owned(g.id), lv = G.gens[g.id].lv;
+      $('lv_' + g.id).textContent = has ? `Lv.${lv}` : '';
+      const nextMile = (Math.floor(lv / 25) + 1) * 25;
+      $('ds_' + g.id).innerHTML = has ? `${g.desc}<br>초당 피해 <b>${fmt(genDps(g.id))}</b>${g.id === 'liubei' ? ` · 탭 <b>${fmt(tapDmg())}</b>` : ''} · Lv.${nextMile}에 공격력 2배` : (g.id === 'zhaoyun' ? '2장에서 만날 수 있어요.' : '이야기 속에서 합류해요.');
+      const b = $('b_' + g.id);
+      if (!has) { b.disabled = true; b.innerHTML = '미합류'; continue; }
+      const k = buyMode ? buyMode : Math.max(1, maxAfford(g.id));
+      const c = costFor(g.id, k);
+      b.disabled = gold < c;
+      b.innerHTML = `${lv ? '단련' : '등용'} ${k > 1 ? '×' + k : ''}<small>💰 ${fmt(c)}</small>`;
+    }
+  } else if (tab === 'train') {
+    for (const u of TRAIN) {
+      const lv = G.up[u.id], maxed = u.max && lv >= u.max, c = u.cost(lv);
+      $('ulv_' + u.id).textContent = `Lv.${lv}`;
+      $('uds_' + u.id).textContent = u.desc(lv) + (maxed ? '' : `  →  ${u.desc(lv + 1)}`);
+      const b = $('ub_' + u.id);
+      b.disabled = maxed || gold < c;
+      b.innerHTML = maxed ? '최대' : `강화<small>💰 ${fmt(c)}</small>`;
+    }
+  } else if (tab === 'bond') {
+    for (const g of GENS) {
+      if (!owned(g.id)) continue;
+      const lv = bondLv(g.id), b = G.gens[g.id].bond, prev = lv ? BOND_XP[lv - 1] : 0, next = BOND_XP[lv];
+      $('bl_' + g.id).textContent = `인연 ${lv}단계`;
+      $('bs_' + g.id).textContent = `공격력 +${lv * 30}%` + (next ? ` · 다음 단계까지 ${fmtTime(next - b)} 함께 싸우기` : ' · 최고 단계!');
+      $('bm_' + g.id).style.width = (next ? (b - prev) / (next - prev) * 100 : 100) + '%';
+      EPISODES[g.id].forEach((e, i) => { const btn = $(`ep_${g.id}_${i}`); if (!btn) return; btn.disabled = lv < i + 1; btn.classList.toggle('new', lv >= i + 1 && !G.read[g.id + i]); btn.textContent = lv >= i + 1 ? `📜 ${e.t}` : `🔒 인연 ${i + 1}단계`; });
+    }
+  }
+}
+function markTabs() {
+  let bondNew = false;
+  for (const g of GENS) if (owned(g.id)) EPISODES[g.id].forEach((e, i) => { if (bondLv(g.id) >= i + 1 && !G.read[g.id + i]) bondNew = true; });
+  document.querySelector('.tab[data-t="bond"] .dot').classList.toggle('show', bondNew);
+}
+function buyGen(id) {
+  const k = buyMode ? buyMode : Math.max(1, maxAfford(id)), c = costFor(id, k);
+  if (G.gold < c) return;
+  G.gold -= c; G.gens[id].lv += k; sfx('buy');
+  if (G.gens[id].lv % 25 < k && G.gens[id].lv >= 25) toast(`${GEN[id].name} 공격력 2배!`);
+  updPanel(); save();
+}
+function buyUp(id) {
+  const u = TRAIN.find(x => x.id === id), lv = G.up[id];
+  if (u.max && lv >= u.max) return;
+  const c = u.cost(lv); if (G.gold < c) return;
+  G.gold -= c; G.up[id]++; sfx('buy'); updPanel(); save();
+}
+function readEpisode(id, i) {
+  G.read[id + i] = true; save(); markTabs(); updPanel();
+  const e = EPISODES[id][i];
+  showModal(`<h2>📜 ${e.t}</h2><p style="font-family:'Gowun Batang',serif;text-align:left;font-size:16px">${e.s}</p><button class="buy" id="mOk">닫기</button>`);
+  $('mOk').onclick = hideModal;
+}
+function updTop() {
+  $('gold').textContent = fmt(G.gold);
+  const dps = totalDps(); $('dps').textContent = fmt(dps);
+  const span = Math.min(10, t) || 1, sum = earnWin.reduce((s, e) => s + e[1], 0);
+  $('gps').textContent = sum ? `초당 ${fmt(sum / span)}` : '';
+  const c = chap(G.ch);
+  $('chName').textContent = c.endless ? `${c.name} ${(G.ch - CHAPTERS.length - 1) * 10 + G.st}단계` : `${c.name} · ${G.st}단계`;
+  // 단계 표시 점: 10칸 = 처치 수, 보스 단계는 붉은 한 칸
+  const pips = $('pips');
+  if (pips.childElementCount !== 10) pips.innerHTML = '<i class="pip"></i>'.repeat(10);
+  const boss = isBossStage() && !G.farm;
+  [...pips.children].forEach((el, i) => { el.className = 'pip' + (boss ? ' boss' : '') + ((boss ? (enemy && enemy.boss ? i < Math.ceil((1 - enemy.hp / enemy.max) * 10) : 0) : i < G.kills) ? ' on' : ''); });
+  $('bossBtn').style.display = G.farm ? 'block' : 'none';
+}
+
+// =====================================================================
+//  이야기 진행
+// =====================================================================
+const sceneQ = [];
+let scene = null, sceneLine = 0, sceneReplay = false;
+function queueScene(id) { if (!G.seen[id] && !sceneQ.includes(id) && (!scene || scene.id !== id)) sceneQ.push(id); }
+function playScene(id, replay) {
+  const sc = SCENES[id]; if (!sc) return;
+  scene = { id, ...sc }; sceneLine = 0; sceneReplay = !!replay; paused = true;
+  $('stArt').style.backgroundImage = `url(${src(sc.art)})`;
+  const ttl = $('stTtl');
+  if (sc.title) { ttl.innerHTML = `<small>${sc.title[0]}</small>${sc.title[1]}`; ttl.style.opacity = 1; } else ttl.style.opacity = 0;
+  $('story').classList.add('on');
+  showLine();
+  sfx('scene');
+}
+function showLine() {
+  const [who, text] = scene.lines[sceneLine];
+  const w = $('stWho'), face = $('stFace');
+  w.textContent = who === 'n' ? '이야기' : WHO[who] || who;
+  w.className = 'who' + (who === 'n' ? ' n' : who === 'sys' ? ' sys' : '');
+  $('stText').textContent = text;
+  if (who !== 'n' && who !== 'sys') {
+    face.src = src(who); face.style.opacity = 1;
+    face.className = 'face ' + (who.startsWith('e_') ? 'r' : 'l');
+    $('stTtl').style.opacity = 0;
+  } else face.style.opacity = 0;
+}
+function nextLine() {
+  if (!scene) return;
+  sceneLine++;
+  if (sceneLine >= scene.lines.length) endScene(); else { showLine(); sfx('page'); }
+}
+function endScene() {
+  const sc = scene; scene = null;
+  $('story').classList.remove('on');
+  if (!sceneReplay) {
+    G.seen[sc.id] = true;
+    if (sc.id === 'oath') { G.gens.guanyu.has = true; G.gens.zhangfei.has = true; G.gens.guanyu.lv = Math.max(1, G.gens.guanyu.lv); G.gens.zhangfei.lv = Math.max(1, G.gens.zhangfei.lv); buildSkills(); }
+    if (sc.join) { G.gens[sc.join].has = true; G.gens[sc.join].lv = Math.max(1, G.gens[sc.join].lv); buildSkills(); }
+    save();
+  }
+  paused = false; last = performance.now();
+  renderPanel();
+  if (sceneQ.length) playScene(sceneQ.shift());
+}
+$('story').addEventListener('pointerdown', e => { if (e.target.id === 'stSkip') return; e.preventDefault(); audioInit(); nextLine(); });
+$('stSkip').onclick = () => { endScene(); };
+
+// =====================================================================
+//  창 · 알림
+// =====================================================================
+function showModal(html) { $('modalCard').innerHTML = html; $('modal').classList.add('on'); paused = true; }
+function hideModal() { $('modal').classList.remove('on'); if (!scene) paused = false; last = performance.now(); }
+let toastT = 0;
+function toast(s) { const el = $('toast'); el.textContent = s; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 1800); }
+function confirmReset() {
+  showModal(`<h2>처음부터 다시?</h2><p>모든 진행 상황이 지워져요.</p><div style="display:flex;gap:8px;justify-content:center"><button class="buy gray" id="mNo">취소</button><button class="buy" id="mYes">다시 시작</button></div>`);
+  $('mNo').onclick = hideModal;
+  $('mYes').onclick = () => { G = fresh(); store.set('dowon-save', G); location.reload(); };
+}
+// 비운 동안의 수입
+function offline() {
+  const sec = (Date.now() - (G.last || Date.now())) / 1000;
+  if (sec < 60 || !G.seen.oath) return;
+  const cap = (8 + G.up.granary) * 3600, s = Math.min(sec, cap);
+  const g = gidx(), hp = baseHp(g), dps = Math.max(1, totalDps());
+  const kps = Math.min(1 / 1.0, dps / hp);   // 한 마리 최소 1초 (걷는 시간 포함)
+  const rate = 0.3 + 0.1 * G.up.granary;
+  const gold = kps * s * goldFor(g, false) * (1 + 0.08 * G.up.merchant) * rate;
+  for (const gg of GENS) if (owned(gg.id)) G.gens[gg.id].bond += s * 0.5;
+  G.gold += gold; G.stats.gold += gold;
+  showModal(`<h2>🏕️ 돌아오셨군요!</h2><p>자리를 비운 <b>${fmtTime(sec)}</b> 동안<br>군사들이 군자금을 모았어요.${sec > cap ? `<br><small>(최대 ${fmtTime(cap)}까지 쌓여요)</small>` : ''}</p><p class="big">💰 ${fmt(gold)}</p><button class="buy" id="mOk">받기</button>`);
+  $('mOk').onclick = () => { hideModal(); sfx('coin'); markTabs(); };
+}
+
+// =====================================================================
+//  소리
+// =====================================================================
+let actx, master;
+function audioInit() {
+  try {
+    if (!actx) { actx = new (window.AudioContext || window.webkitAudioContext)(); master = actx.createGain(); master.gain.value = muted ? 0 : 0.7; master.connect(actx.destination); music(); }
+    if (actx.state === 'suspended') actx.resume();
+  } catch {}
+}
+function tone(f, at, dur, type, vol, f2) {
+  if (!actx) return;
+  const n = actx.currentTime + at, o = actx.createOscillator(), g = actx.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, n); if (f2) o.frequency.exponentialRampToValueAtTime(f2, n + dur);
+  g.gain.setValueAtTime(vol, n); g.gain.exponentialRampToValueAtTime(0.0001, n + dur);
+  o.connect(g).connect(master); o.start(n); o.stop(n + dur + 0.02);
+}
+function noise(dur, freq, vol) {
+  if (!actx) return;
+  const b = actx.createBuffer(1, actx.sampleRate * dur, actx.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2);
+  const s = actx.createBufferSource(); s.buffer = b; const f = actx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = freq;
+  const g = actx.createGain(); g.gain.value = vol; s.connect(f).connect(g).connect(master); s.start();
+}
+function sfx(k) {
+  if (!actx) return;
+  try {
+    ({
+      tap: () => { noise(0.06, 2200, 0.25); },
+      hit: () => noise(0.08, 1200, 0.12),
+      die: () => { noise(0.18, 600, 0.3); tone(220, 0, 0.15, 'triangle', 0.06, 110); },
+      bigdie: () => { noise(0.6, 300, 0.6); tone(98, 0, 0.8, 'sine', 0.2, 49); },
+      coin: () => { tone(1568, 0, 0.06, 'square', 0.03); tone(2093, 0.05, 0.08, 'square', 0.03); },
+      buy: () => { tone(784, 0, 0.07, 'triangle', 0.08); tone(1175, 0.06, 0.1, 'triangle', 0.08); },
+      skill: () => { noise(0.4, 900, 0.4); tone(392, 0, 0.3, 'sawtooth', 0.06, 784); },
+      boss: () => { for (let i = 0; i < 3; i++) { tone(73, i * 0.28, 0.35, 'sine', 0.35, 55); noise(0.2, 160, 0.4); } },
+      fail: () => [392, 330, 262].forEach((f, i) => tone(f, i * 0.15, 0.2, 'triangle', 0.08)),
+      bond: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.08, 0.2, 'sine', 0.08)),
+      scene: () => tone(196, 0, 1.2, 'sine', 0.12, 190),
+      page: () => noise(0.05, 3000, 0.08),
+      ui: () => tone(880, 0, 0.04, 'triangle', 0.04),
+    })[k]?.();
+  } catch {}
+}
+// 오음계(궁상각치우) 배경음악
+function music() {
+  const scale = [0, 2, 4, 7, 9], base = 57;
+  const mel = [0, 2, 3, 2, 4, 3, 2, 0, 1, 2, 4, 5, 4, 3, 2, -1];
+  let i = 0;
+  setInterval(() => {
+    if (!actx || muted || document.hidden) return;
+    const m = mel[i % mel.length];
+    if (m >= 0) { const deg = m % 5, oct = Math.floor(m / 5); tone(440 * Math.pow(2, (base + scale[deg] + 12 * oct - 69) / 12), 0, 0.5, 'triangle', 0.035); }
+    if (i % 4 === 0) tone(440 * Math.pow(2, (base - 12 + scale[(i / 4) % 2 ? 3 : 0] - 69) / 12), 0, 1.0, 'sine', 0.05);
+    if (i % 8 === 0) noise(0.25, 120, 0.12);   // 북
+    i++;
+  }, 330);
+}
+$('muteBtn').textContent = muted ? '🔇' : '🔊';
+$('muteBtn').onclick = () => { audioInit(); muted = !muted; store.set('dowon-muted', muted); if (master) master.gain.value = muted ? 0 : 0.7; $('muteBtn').textContent = muted ? '🔇' : '🔊'; };
+
+// =====================================================================
+//  크기 · 루프
+// =====================================================================
+let scale = 1;
+function layout() {
+  const dpr = Math.min(2, window.devicePixelRatio || 1), w = cv.clientWidth || 460;
+  cv.width = Math.round(w * dpr); cv.height = Math.round(w * H / W * dpr); cv.style.height = (w * H / W) + 'px';
+  scale = cv.width / W;
+}
+window.addEventListener('resize', layout);
+document.addEventListener('visibilitychange', () => { if (document.hidden) save(); else { offline(); last = performance.now(); } });
+window.addEventListener('pagehide', save);
+
+let last = performance.now(), uiT = 0, saveT = 0;
+function loop(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  if (!paused && !scene && sceneQ.length) playScene(sceneQ.shift());
+  if (!paused) {
+    update(dt);
+    uiT += dt; saveT += dt;
+    if (uiT > 0.2) { uiT = 0; updTop(); updSkills(); updPanel(); }
+    if (saveT > 5) { saveT = 0; save(); }
+  }
+  draw();
+  requestAnimationFrame(loop);
+}
+layout(); buildSkills(); renderPanel(); updTop(); markTabs();
+if (!G.seen.oath) setTimeout(() => playScene('oath'), 300);
+else { offline(); const c = chap(G.ch); if (isBossStage() && !G.farm) { const intro = G.st === 5 ? c.intro5 : c.intro10; if (intro && !G.seen[intro]) queueScene(intro); } if (sceneQ.length) playScene(sceneQ.shift()); }
+requestAnimationFrame(loop);
+window.__dowon = { get G() { return G; }, get enemy() { return enemy; }, save, totalDps, tapDmg, baseHp, set gold(v) { G.gold = v; }, kill: () => { if (enemy && enemy.die) enemy = null; if (!enemy) { walkT = 0; spawnEnemy(); } if (!enemy.die) { enemy.x = enemy.tx; damage(enemy.hp + 1); } } };   // 테스트용
+})();
+</script>
+</body>
+</html>

@@ -460,7 +460,7 @@
     const who = nameOf(S.turn);
     if (G.busy) return;
     if (S.phase === 'throw') st.textContent = isMine(S.turn) ? `${who} · 윷을 던지세요${S.queue.length ? ' (한 번 더!)' : ''}` : `${who} 차례 · 던지는 중…`;
-    else st.textContent = isMine(S.turn) ? `${who} · 움직일 말을 고르세요` : `${who}가 말을 고르는 중…`;
+    else st.textContent = isMine(S.turn) ? `${who} · 움직일 말을 고르세요` : `${who} 차례 · 말을 고르는 중…`;
     $('throwBtn').disabled = !(myTurn() && S.phase === 'throw');
     $('throwBtn').textContent = S.phase === 'throw' && S.queue.length ? '🎯 한 번 더 던지기' : '🎯 윷 던지기';
   }

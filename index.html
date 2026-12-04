@@ -173,6 +173,7 @@
   2) 아래 GAMES 배열에서 해당 게임의 status를 'ready'로 바꾸거나 새 항목을 추가합니다.
 */
 const GAMES = [
+  { id: 'yut',         title: '윷놀이',       desc: '도·개·걸·윷·모! 2~4명, 팀전, 컴퓨터·온라인 대전까지.', genre: '대전',  controls: '클릭·탭', status: 'ready', color: '#e9cf9b', icon: 'yut' },
   { id: 'janggi',      title: '장기',         desc: '컴퓨터나 친구와 두는 한국 장기. 색약 모드도 있어요.', genre: '대전',  controls: '클릭·탭', status: 'ready', color: '#e2b46d', icon: 'janggi' },
   { id: 'gomoku',      title: '온라인 오목',   desc: '초대 링크 하나로 친구와 실시간 대국! 한 기기 2인 대전도 돼요.', genre: '대전',  controls: '클릭·탭', status: 'ready', color: '#e8bf74', icon: 'gomoku' },
   { id: '2048',        title: '2048',        desc: '같은 숫자 타일을 밀어서 합치고 2048을 만들어 보세요.', genre: '퍼즐',  controls: '방향키·스와이프', status: 'ready', color: '#f2b179', icon: 'grid' },
@@ -186,6 +187,7 @@ const GAMES = [
 ];
 
 const ICONS = {
+  yut: c => `<rect x="6" y="6" width="88" height="88" rx="12" fill="#5e1f24"/><g transform="rotate(-14 50 50)"><rect x="22" y="18" width="11" height="64" rx="5.5" fill="#f1d090"/><rect x="38" y="18" width="11" height="64" rx="5.5" fill="#f1d090"/><rect x="54" y="18" width="11" height="64" rx="5.5" fill="#b9803f"/><rect x="70" y="18" width="11" height="64" rx="5.5" fill="#f1d090"/><g fill="#7a4a15" font-size="9" font-weight="900" text-anchor="middle"><text x="27.5" y="40">✕</text><text x="43.5" y="40">✕</text><text x="75.5" y="40">✕</text><text x="27.5" y="58">✕</text><text x="43.5" y="58">✕</text><text x="75.5" y="58">✕</text></g></g>`,
   janggi: c => `<rect x="6" y="6" width="88" height="88" rx="10" fill="${c}"/><g stroke="#5b3a17" stroke-width="1.5" opacity=".6"><path d="M20 20v60M40 20v60M60 20v60M80 20v60M20 20h60M20 40h60M20 60h60M20 80h60"/></g><g transform="translate(36 40)"><polygon points="-8,-19 8,-19 19,-8 19,8 8,19 -8,19 -19,8 -19,-8" fill="#f4e4bf" stroke="#11733a" stroke-width="2.5"/><text y="7" text-anchor="middle" font-size="20" font-weight="900" fill="#11733a" font-family="serif">楚</text></g><g transform="translate(64 64)"><polygon points="-8,-19 8,-19 19,-8 19,8 8,19 -8,19 -19,8 -19,-8" fill="#f4e4bf" stroke="#c62f2f" stroke-width="2.5"/><text y="7" text-anchor="middle" font-size="20" font-weight="900" fill="#c62f2f" font-family="serif">漢</text></g>`,
   gomoku: c => `<rect x="8" y="8" width="84" height="84" rx="8" fill="${c}"/><g stroke="#6b4a1e" stroke-width="2"><path d="M22 22v56M40 22v56M58 22v56M76 22v56M22 22h54M22 40h54M22 58h54M22 76h54"/></g><circle cx="40" cy="40" r="9" fill="#111"/><circle cx="58" cy="58" r="9" fill="#111"/><circle cx="58" cy="40" r="9" fill="#f4f5fa"/><circle cx="76" cy="76" r="9" fill="#111"/><circle cx="40" cy="58" r="9" fill="#f4f5fa"/>`,
   grid:   c => `<rect x="8" y="8" width="38" height="38" rx="6" fill="${c}"/><rect x="54" y="8" width="38" height="38" rx="6" fill="${c}" opacity=".55"/><rect x="8" y="54" width="38" height="38" rx="6" fill="${c}" opacity=".55"/><rect x="54" y="54" width="38" height="38" rx="6" fill="${c}"/><text x="73" y="78" font-size="12" font-weight="800" text-anchor="middle" fill="#1b2040">2048</text>`,

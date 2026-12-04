@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#fff7f2">
+<title>냥코 일본어 · SEBAEK GAMES</title>
+<meta name="description" content="하루 5분, 냥코 선생과 함께 히라가나부터 인사말·자기소개까지. 게임처럼 배우는 일본어.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap">
+<style>
+  :root {
+    --bg: #fff7f2; --card: #ffffff; --line: #eee2da; --ink: #3c2f2a; --muted: #9a8a82;
+    --pri: #ff5a7a; --pri-d: #d63a5c; --ok: #2fbf71; --ok-d: #1d9656; --ok-bg: #e3f8ec;
+    --bad: #ff4b4b; --bad-d: #d33131; --bad-bg: #ffe5e5; --gold: #ffc531; --gold-d: #e0a100; --blue: #3a8dff; --blue-d: #1f6bd6;
+    --jp: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Noto Sans JP", sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { background: var(--bg); }
+  body { font-family: Pretendard, system-ui, sans-serif; color: var(--ink); background: var(--bg); -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; overscroll-behavior: none; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .jp { font-family: var(--jp); }
+  .app { max-width: 520px; margin: 0 auto; min-height: 100vh; padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+
+  /* 위쪽 막대 */
+  .topbar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 6px; padding: 10px 14px; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(8px); border-bottom: 2px solid var(--line); }
+  .topbar .back { color: var(--muted); text-decoration: none; font-size: 13px; font-weight: 700; margin-right: auto; white-space: nowrap; }
+  .stat { display: flex; align-items: center; gap: 4px; font-weight: 900; font-size: 16px; padding: 4px 8px; border-radius: 12px; border: 0; background: none; }
+  .stat .i { font-size: 19px; }
+  .stat.off { color: var(--muted); filter: grayscale(1); opacity: .7; }
+  .stat.fire { color: #ff8a1f; } .stat.xp { color: var(--gold-d); } .stat.heart { color: var(--bad); }
+
+  /* 학습 경로 */
+  .unit { margin: 18px 14px 6px; border-radius: 18px; padding: 14px 16px; color: #fff; display: flex; align-items: center; gap: 10px; box-shadow: 0 4px 0 var(--d); }
+  .unit .tx { flex: 1; }
+  .unit h2 { font-size: 13px; font-weight: 800; opacity: .9; }
+  .unit h3 { font-size: 20px; font-weight: 900; margin-top: 2px; }
+  .unit h3 small { font-size: 13px; font-weight: 700; opacity: .9; margin-left: 6px; }
+  .unit .tip { border: 2px solid #ffffff88; background: #ffffff22; color: #fff; border-radius: 12px; padding: 8px 10px; font-weight: 900; font-size: 13px; }
+  .path { position: relative; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 18px 0 8px; }
+  .path.hascur { padding-top: 56px; }
+  .node { position: relative; width: 74px; height: 70px; border: 0; border-radius: 50%; background: var(--c); box-shadow: 0 7px 0 var(--d); display: flex; align-items: center; justify-content: center; font-family: var(--jp); font-size: 30px; font-weight: 800; color: #fff; transition: transform .1s; }
+  .node:active { transform: translateY(5px); box-shadow: 0 2px 0 var(--d); }
+  .node.lock { --c: #e5ded9; --d: #cfc6bf; color: #b9aea7; }
+  .node.done { --c: var(--gold); --d: var(--gold-d); }
+  .node.cur::before { content: ''; position: absolute; inset: -9px; border-radius: 50%; border: 5px solid color-mix(in srgb, var(--c) 35%, transparent); }
+  .node .bub { position: absolute; bottom: calc(100% + 14px); left: 50%; transform: translateX(-50%); background: #fff; color: var(--c); border: 2px solid var(--line); border-radius: 12px; padding: 6px 12px; font-family: Pretendard, sans-serif; font-size: 14px; font-weight: 900; white-space: nowrap; animation: bob 1.2s ease-in-out infinite; }
+  .node .bub::after { content: ''; position: absolute; top: 100%; left: 50%; transform: translateX(-50%); border: 7px solid transparent; border-top-color: #fff; }
+  @keyframes bob { 50% { transform: translate(-50%, -5px); } }
+  .mascot-side { position: absolute; width: 112px; pointer-events: none; }
+  .pop { position: absolute; z-index: 5; top: calc(100% + 16px); left: 50%; transform: translateX(-50%); width: 250px; background: var(--c); color: #fff; border-radius: 16px; padding: 14px; text-align: left; box-shadow: 0 8px 20px #0002; font-family: Pretendard, sans-serif; cursor: default; }
+  .pop.lock { background: #f3efec; color: var(--ink); border: 2px solid var(--line); }
+  .pop::before { content: ''; position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); border: 9px solid transparent; border-bottom-color: inherit; border-bottom-color: var(--c); }
+  .pop.lock::before { border-bottom-color: var(--line); }
+  .pop b { font-size: 17px; display: block; }
+  .pop span { font-size: 13px; opacity: .9; }
+  .pop .go { margin-top: 10px; width: 100%; border: 0; border-radius: 12px; padding: 11px; background: #fff; color: var(--c); font-weight: 900; font-size: 15px; box-shadow: 0 4px 0 #0002; }
+  .endcap { text-align: center; color: var(--muted); font-size: 13px; padding: 26px 20px 10px; line-height: 1.6; }
+
+  /* 아래 메뉴 */
+  .nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; justify-content: center; background: #fff; border-top: 2px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
+  .nav .in { display: flex; width: 100%; max-width: 520px; }
+  .nav button { flex: 1; border: 0; background: none; padding: 8px 0 9px; display: flex; flex-direction: column; align-items: center; gap: 1px; font-size: 11px; font-weight: 800; color: var(--muted); }
+  .nav button .i { font-size: 24px; line-height: 1.2; font-family: var(--jp); font-weight: 800; }
+  .nav button.on { color: var(--pri); }
+  .nav button.on .i { transform: scale(1.08); }
+  .screen { display: none; } .screen.on { display: block; }
+
+  /* 글자표 */
+  .sec { padding: 18px 16px 8px; }
+  .sec h2 { font-size: 22px; font-weight: 900; }
+  .sec p { color: var(--muted); font-size: 14px; margin-top: 4px; line-height: 1.5; }
+  .grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; padding: 10px 14px 20px; }
+  .cell { aspect-ratio: 1 / 1.05; border: 2px solid var(--line); border-bottom-width: 4px; border-radius: 14px; background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+  .cell .k { font-family: var(--jp); font-size: 28px; font-weight: 800; line-height: 1; }
+  .cell .r { font-size: 11px; color: var(--muted); font-weight: 700; }
+  .cell.new { opacity: .35; }
+  .cell.empty { visibility: hidden; }
+  .cell:active { transform: translateY(2px); border-bottom-width: 2px; }
+
+  /* 프로필 */
+  .card { margin: 10px 14px; background: #fff; border: 2px solid var(--line); border-radius: 18px; padding: 16px; }
+  .hero { display: flex; align-items: center; gap: 12px; }
+  .hero img { width: 110px; }
+  .hero .big { font-size: 34px; font-weight: 900; color: #ff8a1f; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 14px; }
+  .stats div { background: #fff; border: 2px solid var(--line); border-radius: 16px; padding: 12px; }
+  .stats b { font-size: 22px; font-weight: 900; display: block; }
+  .stats span { font-size: 12px; color: var(--muted); font-weight: 700; }
+  .bar { height: 14px; background: #f1e8e2; border-radius: 8px; overflow: hidden; margin-top: 8px; }
+  .bar i { display: block; height: 100%; background: var(--gold); border-radius: 8px; transition: width .4s; }
+  .opt { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-top: 1px solid var(--line); font-weight: 700; gap: 10px; }
+  .opt:first-of-type { border-top: 0; }
+  .opt small { display: block; color: var(--muted); font-weight: 500; font-size: 12px; }
+  .seg { display: flex; background: #f3ece7; border-radius: 10px; padding: 3px; flex: none; }
+  .seg button { border: 0; background: none; border-radius: 8px; padding: 5px 9px; font-weight: 800; font-size: 13px; color: var(--muted); }
+  .seg button.on { background: #fff; color: var(--ink); box-shadow: 0 1px 3px #0002; }
+  .sw { width: 50px; height: 30px; border-radius: 15px; border: 0; background: #ddd2cb; position: relative; flex: none; }
+  .sw::after { content: ''; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: left .2s; box-shadow: 0 1px 3px #0003; }
+  .sw.on { background: var(--ok); } .sw.on::after { left: 23px; }
+
+  /* 공통 버튼 */
+  .btn { width: 100%; border: 0; border-radius: 16px; padding: 15px; font-size: 17px; font-weight: 900; letter-spacing: .5px; background: var(--pri); color: #fff; box-shadow: 0 5px 0 var(--pri-d); transition: transform .08s; }
+  .btn:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 var(--pri-d); }
+  .btn:disabled { background: #e5ded9; color: #b9aea7; box-shadow: 0 5px 0 #cfc6bf; cursor: default; }
+  .btn.ok { background: var(--ok); box-shadow: 0 5px 0 var(--ok-d); }
+  .btn.bad { background: var(--bad); box-shadow: 0 5px 0 var(--bad-d); }
+  .btn.ghost { background: #fff; color: var(--ink); border: 2px solid var(--line); box-shadow: 0 4px 0 var(--line); }
+  .btn.blue { background: var(--blue); box-shadow: 0 5px 0 var(--blue-d); }
+
+  /* 레슨 */
+  .lesson { position: fixed; inset: 0; z-index: 50; background: #fff; display: none; flex-direction: column; }
+  .lesson.on { display: flex; }
+  .lhead { display: flex; align-items: center; gap: 12px; padding: 14px 16px 6px; max-width: 640px; width: 100%; margin: 0 auto; }
+  .x { border: 0; background: none; font-size: 26px; color: #b9aea7; line-height: 1; padding: 2px 4px; }
+  .prog { flex: 1; height: 16px; background: #f1e8e2; border-radius: 9px; overflow: hidden; }
+  .prog i { display: block; height: 100%; width: 0; background: var(--ok); border-radius: 9px; transition: width .35s; position: relative; }
+  .prog i::after { content: ''; position: absolute; left: 8px; right: 8px; top: 3px; height: 4px; border-radius: 2px; background: #ffffff55; }
+  .lhearts { font-weight: 900; color: var(--bad); font-size: 17px; white-space: nowrap; }
+  .lbody { flex: 1; overflow-y: auto; padding: 14px 18px 20px; max-width: 640px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; }
+  .tag { align-self: flex-start; font-size: 13px; font-weight: 900; color: #a55eea; margin-bottom: 4px; }
+  .q { font-size: 21px; font-weight: 900; margin-bottom: 14px; line-height: 1.35; }
+  .qcard { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+  .qcard img { width: 96px; flex: none; }
+  .bubble { position: relative; flex: 1; border: 2px solid var(--line); border-radius: 16px; padding: 12px 14px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .bubble::before { content: ''; position: absolute; left: -11px; top: 50%; transform: translateY(-50%); border: 9px solid transparent; border-right-color: var(--line); border-left: 0; }
+  .bubble .main { font-family: var(--jp); font-size: 26px; font-weight: 800; }
+  .bubble .main.ko { font-family: Pretendard, sans-serif; font-size: 20px; }
+  .bubble .rd { width: 100%; font-size: 13px; color: var(--muted); font-weight: 700; }
+  .spk { border: 0; background: var(--blue); color: #fff; width: 40px; height: 40px; border-radius: 12px; font-size: 19px; box-shadow: 0 3px 0 var(--blue-d); flex: none; }
+  .spk.slow { background: #fff; color: var(--blue); border: 2px solid var(--line); box-shadow: 0 3px 0 var(--line); }
+  .bigkana { text-align: center; font-family: var(--jp); font-size: 112px; font-weight: 800; line-height: 1.1; color: var(--ink); margin: 6px 0 2px; }
+  .bigkana.word { font-size: 64px; }
+  .introRd { text-align: center; font-size: 22px; font-weight: 900; color: var(--pri); }
+  .introRd small { display: block; color: var(--muted); font-size: 15px; font-weight: 700; margin-top: 4px; }
+  .introSpk { display: flex; justify-content: center; gap: 10px; margin: 16px 0; }
+  .introSpk .spk { width: 64px; height: 64px; font-size: 28px; border-radius: 18px; }
+  .hint { background: #fff5e6; border: 2px solid #ffe2b3; border-radius: 14px; padding: 10px 12px; font-size: 14px; line-height: 1.5; color: #7a5a2a; }
+  .listen { display: flex; justify-content: center; gap: 14px; margin: 10px 0 22px; }
+  .listen .spk { width: 110px; height: 96px; font-size: 42px; border-radius: 22px; }
+  .listen .spk.slow { width: 70px; font-size: 26px; }
+  .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .opts.one { grid-template-columns: 1fr; }
+  .o { border: 2px solid var(--line); border-bottom-width: 4px; border-radius: 16px; background: #fff; padding: 16px 10px; min-height: 76px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-weight: 800; font-size: 18px; position: relative; }
+  .o .jp { font-size: 30px; font-weight: 800; }
+  .o small { font-size: 12px; color: var(--muted); font-weight: 700; }
+  .o .n { position: absolute; left: 8px; top: 6px; font-size: 11px; color: #c8bcb5; border: 1px solid var(--line); border-radius: 5px; padding: 0 4px; }
+  .o.sel { border-color: var(--blue); background: #e8f2ff; color: var(--blue-d); }
+  .o.right { border-color: var(--ok); background: var(--ok-bg); color: var(--ok-d); }
+  .o.wrong { border-color: var(--bad); background: var(--bad-bg); color: var(--bad-d); animation: shake .35s; }
+  .o.gone { opacity: .35; pointer-events: none; }
+  .o:disabled { cursor: default; }
+  @keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+  .match { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .match .col { display: flex; flex-direction: column; gap: 10px; }
+  .match .o { min-height: 62px; padding: 10px 6px; }
+  .match .o .jp { font-size: 24px; }
+  .ansline { min-height: 64px; border-bottom: 2px solid var(--line); display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 0; margin-bottom: 8px; align-content: flex-start; }
+  .ansline + .ansline { min-height: 0; padding: 0; margin-bottom: 18px; }
+  .bank { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; padding-top: 10px; }
+  .tile { border: 2px solid var(--line); border-bottom-width: 4px; border-radius: 12px; background: #fff; padding: 9px 13px; font-family: var(--jp); font-weight: 800; font-size: 20px; }
+  .tile.ph { color: transparent; background: #f1e8e2; border-color: #f1e8e2; pointer-events: none; }
+  .tile:active { transform: translateY(2px); }
+  .lfoot { border-top: 2px solid var(--line); padding: 14px 16px calc(18px + env(safe-area-inset-bottom)); }
+  .lfoot .in { max-width: 640px; margin: 0 auto; }
+  .lfoot.ok { background: var(--ok-bg); border-color: transparent; }
+  .lfoot.bad { background: var(--bad-bg); border-color: transparent; }
+  .fb { display: none; align-items: flex-start; gap: 10px; margin-bottom: 12px; }
+  .lfoot.ok .fb, .lfoot.bad .fb { display: flex; }
+  .fb .ic { width: 38px; height: 38px; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; font-size: 20px; flex: none; }
+  .fb b { font-size: 20px; font-weight: 900; display: block; }
+  .lfoot.ok .fb { color: var(--ok-d); } .lfoot.bad .fb { color: var(--bad-d); }
+  .fb .ans { font-size: 15px; font-weight: 700; margin-top: 3px; line-height: 1.45; }
+  .fb .ans .jp { font-size: 18px; }
+
+  /* 완료 화면 · 창 */
+  .full { position: fixed; inset: 0; z-index: 60; background: #fff; display: none; flex-direction: column; align-items: center; justify-content: center; padding: 24px; text-align: center; }
+  .full.on { display: flex; }
+  .full img { width: 190px; margin-bottom: 8px; animation: pop .5s cubic-bezier(.3, 1.6, .5, 1); }
+  @keyframes pop { from { transform: scale(.4); opacity: 0; } }
+  .full h1 { font-size: 28px; font-weight: 900; color: var(--gold-d); }
+  .full .sub { color: var(--muted); font-weight: 700; margin-top: 6px; line-height: 1.5; }
+  .boxes { display: flex; gap: 10px; margin: 22px 0 26px; width: 100%; max-width: 380px; }
+  .boxes div { flex: 1; border-radius: 16px; border: 2px solid var(--b); overflow: hidden; }
+  .boxes div span { display: block; background: var(--b); color: #fff; font-size: 12px; font-weight: 900; padding: 5px; }
+  .boxes div b { display: block; font-size: 22px; font-weight: 900; padding: 10px 4px; color: var(--b); }
+  .full .btn { max-width: 380px; }
+  .streakNum { font-size: 76px; font-weight: 900; color: #ff8a1f; line-height: 1; }
+  .week { display: flex; gap: 6px; margin: 18px 0 24px; }
+  .week div { width: 38px; text-align: center; font-size: 12px; font-weight: 800; color: var(--muted); }
+  .week i { display: block; width: 30px; height: 30px; margin: 4px auto 0; border-radius: 50%; background: #f1e8e2; font-style: normal; line-height: 30px; }
+  .week i.on { background: #ff8a1f; color: #fff; }
+  .modal { position: fixed; inset: 0; z-index: 70; display: none; align-items: flex-end; justify-content: center; background: #0006; }
+  .modal.on { display: flex; }
+  .sheet { width: 100%; max-width: 520px; max-height: 86vh; overflow-y: auto; background: #fff; border-radius: 22px 22px 0 0; padding: 20px 18px calc(22px + env(safe-area-inset-bottom)); animation: up .25s ease-out; }
+  @keyframes up { from { transform: translateY(40px); opacity: 0; } }
+  .sheet .mimg { display: block; width: 120px; margin: -6px auto 6px; }
+  .sheet h2 { font-size: 22px; font-weight: 900; text-align: center; margin-bottom: 8px; }
+  .sheet p { color: #6b5d57; line-height: 1.6; text-align: center; margin-bottom: 16px; }
+  .sheet .btn + .btn { margin-top: 10px; }
+  .tips h3 { font-size: 17px; font-weight: 900; margin: 16px 0 6px; color: var(--c); }
+  .tips p { text-align: left; margin: 0; color: var(--ink); line-height: 1.7; font-size: 15px; }
+  .toast { position: fixed; left: 50%; top: 14px; transform: translateX(-50%); z-index: 90; background: var(--ink); color: #fff; font-weight: 800; font-size: 14px; padding: 9px 16px; border-radius: 20px; opacity: 0; transition: opacity .3s; pointer-events: none; white-space: nowrap; }
+  .toast.on { opacity: 1; }
+  @media (max-width: 400px) {
+    .topbar { gap: 2px; padding: 10px 8px; }
+    .topbar .back span { display: none; }
+    .stat { padding: 4px 5px; font-size: 15px; } .stat .i { font-size: 17px; }
+    .hero { flex-wrap: wrap; justify-content: center; text-align: center; }
+    .hero img { width: 86px; }
+    .week { justify-content: center; }
+    .week div { width: 32px; } .week i { width: 26px; height: 26px; line-height: 26px; }
+  }
+  @media (max-width: 370px) { .mascot-side { display: none; } }
+  @media (max-width: 360px) {
+    .q { font-size: 19px; } .bigkana { font-size: 96px; } .o { min-height: 68px; } .o .jp { font-size: 26px; }
+    .qcard img { width: 76px; } .bubble .main { font-size: 22px; } .tile { font-size: 18px; padding: 8px 11px; }
+  }
+</style>
+<script src="../bug.js" defer></script>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <a class="back" href="../">←<span> 게임 목록</span></a>
+    <button class="stat fire" id="stStreak"><span class="i">🔥</span><span id="vStreak">0</span></button>
+    <button class="stat xp" id="stXp"><span class="i">⭐</span><span id="vXp">0</span></button>
+    <button class="stat heart" id="stHeart"><span class="i">❤️</span><span id="vHeart">5</span></button>
+  </div>
+  <div class="screen on" id="home"></div>
+  <div class="screen" id="chart"></div>
+  <div class="screen" id="me"></div>
+</div>
+<div class="nav"><div class="in">
+  <button class="on" data-s="home"><span class="i">🏠</span>학습</button>
+  <button data-s="chart"><span class="i">あ</span>글자표</button>
+  <button id="navPractice"><span class="i">💪</span>연습</button>
+  <button data-s="me"><span class="i">🐱</span>나</button>
+</div></div>
+
+<div class="lesson" id="lesson">
+  <div class="lhead"><button class="x" id="lQuit" aria-label="그만하기">✕</button><div class="prog"><i id="lProg"></i></div><div class="lhearts" id="lHearts">❤️ 5</div></div>
+  <div class="lbody" id="lBody"></div>
+  <div class="lfoot" id="lFoot"><div class="in">
+    <div class="fb" id="fb"><div class="ic" id="fbIc"></div><div><b id="fbT"></b><div class="ans" id="fbA"></div></div></div>
+    <button class="btn" id="lBtn" disabled>확인</button>
+  </div></div>
+</div>
+<div class="full" id="full"></div>
+<div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="course.js"></script>
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const pick = (a, n) => shuffle(a).slice(0, n);
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+};
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const IMG = { wave: 'img/wave.webp', joy: 'img/joy.webp', sad: 'img/sad.webp', teach: 'img/teach.webp', fire: 'img/fire.webp' };
+
+// =====================================================================
+//  저장
+// =====================================================================
+const HEART_MAX = 5, HEART_MIN = 30;   // 30분마다 하트 1개 회복
+const dayKey = (d = new Date()) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+function fresh() { return { v: 1, done: {}, best: {}, xp: 0, streak: 0, lastDay: '', days: {}, hearts: HEART_MAX, heartT: 0, goal: 20, set: { sfx: true, rate: 0.9, noHeart: false }, stats: { lessons: 0, right: 0, wrong: 0, perfect: 0 } }; }
+let G = store.get('nihongo-save');
+if (!G || G.v !== 1) G = fresh();
+G.set = Object.assign(fresh().set, G.set); G.stats = Object.assign(fresh().stats, G.stats); G.days = G.days || {};
+const save = () => store.set('nihongo-save', G);
+
+// =====================================================================
+//  코스 정리
+// =====================================================================
+const LESSONS = [];   // 평평하게 펼친 레슨 목록
+UNITS.forEach((u, ui) => u.lessons.forEach((l, li) => LESSONS.push({ ...l, unit: u, ui, li, key: `${u.id}-${li}` })));
+const WORDS = {};     // 일본어 → [뜻, 로마자, 한글]
+function readKana(s) {
+  let r = '', h = '';
+  for (const ch of s) { const k = KANA[ch]; if (!k) return null; r += k[0]; h += k[1]; }
+  return [r, h];
+}
+for (const l of LESSONS) {
+  for (const w of l.words || []) { const rd = w[2] ? [w[2], w[3]] : readKana(w[0]); WORDS[w[0]] = [w[1], rd[0], rd[1]]; }
+}
+function readOf(jp) {
+  if (TOKENS[jp]) return TOKENS[jp];
+  if (WORDS[jp]) return [WORDS[jp][1], WORDS[jp][2]];
+  return readKana(jp) || ['', ''];
+}
+const readSent = toks => [toks.map(t => readOf(t)[0]).join(' '), toks.map(t => readOf(t)[1]).join(' ')];
+const curIdx = () => { const i = LESSONS.findIndex(l => !G.done[l.key]); return i < 0 ? LESSONS.length : i; };
+// i번째 레슨까지(포함) 배운 것
+function learned(upto) {
+  const kana = [], words = [], sents = [];
+  for (let i = 0; i <= Math.min(upto, LESSONS.length - 1); i++) {
+    const l = LESSONS[i];
+    if (l.kana) kana.push(...l.kana);
+    if (l.words) words.push(...l.words.map(w => w[0]));
+    if (l.sents) sents.push(...l.sents);
+  }
+  return { kana, words, sents };
+}
+const learnedNow = () => learned(curIdx() - 1);
+
+// =====================================================================
+//  소리: 일본어 음성(TTS) · 효과음
+// =====================================================================
+let jaVoice = null, canSpeak = false;
+function loadVoices() {
+  if (!('speechSynthesis' in window)) return;
+  const vs = speechSynthesis.getVoices();
+  jaVoice = vs.find(v => /^ja(-|_|$)/i.test(v.lang) && /google|kyoko|o-ren|haruka|ayumi|nanami/i.test(v.name)) || vs.find(v => /^ja/i.test(v.lang)) || null;
+  canSpeak = !!jaVoice;
+}
+if ('speechSynthesis' in window) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
+function say(text, slow) {
+  if (!('speechSynthesis' in window)) return;
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text.replace(/ /g, ''));
+    u.lang = 'ja-JP'; if (jaVoice) u.voice = jaVoice;
+    u.rate = slow ? 0.55 : G.set.rate;
+    speechSynthesis.speak(u);
+  } catch {}
+}
+let actx;
+function tone(f, at, dur, type, vol) {
+  if (!G.set.sfx) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') actx.resume();
+    const n = actx.currentTime + at, o = actx.createOscillator(), g = actx.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, n);
+    g.gain.setValueAtTime(0.0001, n); g.gain.exponentialRampToValueAtTime(vol, n + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, n + dur);
+    o.connect(g).connect(actx.destination); o.start(n); o.stop(n + dur + 0.02);
+  } catch {}
+}
+const sfx = {
+  ok: () => { tone(880, 0, 0.12, 'sine', 0.18); tone(1320, 0.09, 0.2, 'sine', 0.18); },
+  bad: () => { tone(220, 0, 0.18, 'square', 0.06); tone(165, 0.12, 0.25, 'square', 0.06); },
+  tap: () => tone(600, 0, 0.05, 'triangle', 0.06),
+  done: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, i * 0.09, 0.25, 'triangle', 0.12)),
+  pair: () => tone(1046, 0, 0.12, 'sine', 0.14),
+};
+
+// =====================================================================
+//  하트 · 연속 학습
+// =====================================================================
+function regen() {
+  if (G.hearts >= HEART_MAX) { G.heartT = 0; return; }
+  if (!G.heartT) G.heartT = Date.now();
+  const step = HEART_MIN * 60000;
+  while (G.hearts < HEART_MAX && Date.now() - G.heartT >= step) { G.hearts++; G.heartT += step; }
+  if (G.hearts >= HEART_MAX) G.heartT = 0;
+}
+const heartLeft = () => G.heartT ? Math.max(0, HEART_MIN * 60000 - (Date.now() - G.heartT)) : 0;
+function streakAlive() {
+  if (!G.lastDay) return 0;
+  const y = new Date(); y.setDate(y.getDate() - 1);
+  return G.lastDay === dayKey() || G.lastDay === dayKey(y) ? G.streak : 0;
+}
+// 오늘 첫 학습이면 연속 일수 +1 → true
+function markToday(xp) {
+  const today = dayKey();
+  G.days[today] = (G.days[today] || 0) + xp;
+  if (G.lastDay === today) return false;
+  G.streak = streakAlive() + 1; G.lastDay = today;
+  return true;
+}
+function updTop() {
+  regen();
+  const s = streakAlive();
+  $('vStreak').textContent = s; $('stStreak').classList.toggle('off', G.lastDay !== dayKey());
+  $('vXp').textContent = G.xp;
+  $('vHeart').textContent = G.set.noHeart ? '∞' : G.hearts;
+}
+
+// =====================================================================
+//  학습 경로 화면
+// =====================================================================
+const ICON = l => l.type === 'kana' ? l.kana[0] : l.type === 'review' ? '★' : l.type === 'words' ? '語' : l.type === 'phrases' ? '話' : '文';
+let openPop = null;
+function renderHome() {
+  const cur = curIdx();
+  let html = '', n = 0;
+  UNITS.forEach((u, ui) => {
+    html += `<div class="unit" style="background:${u.color};--d:${u.dark}"><div class="tx"><h2>${ui + 1}단원</h2><h3>${u.title}<small>${u.sub}</small></h3></div><button class="tip" data-tip="${ui}">📖 팁</button></div><div class="path">`;
+    const start = n;
+    u.lessons.forEach((l, li) => {
+      const i = n++, st = G.done[`${u.id}-${li}`] ? 'done' : i === cur ? 'cur' : i < cur ? 'done' : 'lock';
+      const off = Math.round(Math.sin((li + ui * 2) * 1.1) * 62);
+      html += `<div style="transform:translateX(${off}px);position:relative;${st === 'cur' && li ? 'margin-top:30px' : ''}"><button class="node ${st}" data-i="${i}" style="${st === 'lock' ? '' : `--c:${u.color};--d:${u.dark}`}">${st === 'done' ? (l.type === 'review' ? '👑' : '✓') : st === 'lock' && l.type !== 'review' ? '🔒' : ICON(l)}${st === 'cur' ? `<span class="bub">${i === 0 ? '여기서 시작!' : '시작'}</span>` : ''}</button></div>`;
+      if (li === 1) html += `<img class="mascot-side" src="${ui % 2 ? IMG.teach : IMG.wave}" alt="" style="${(ui % 2 ? 'left' : 'right')}:4%;top:${70 + 0}px">`;
+    });
+    html += '</div>';
+    if (cur === start) html = html.replace(/<div class="path">(?![\s\S]*<div class="path">)/, '<div class="path hascur">');
+  });
+  html += `<div class="endcap">🎌 여기까지 배우면 히라가나와 첫인사, 자기소개를 할 수 있어요.<br>가타카나와 숫자 단원은 곧 추가될 예정이에요!</div>`;
+  $('home').innerHTML = html;
+  $('home').querySelectorAll('.node').forEach(b => b.onclick = e => { e.stopPropagation(); showPop(b); });
+  $('home').querySelectorAll('[data-tip]').forEach(b => b.onclick = () => showTips(+b.dataset.tip));
+  openPop = null;
+}
+function showPop(btn) {
+  const i = +btn.dataset.i, l = LESSONS[i], cur = curIdx();
+  if (openPop) { const same = openPop.btn === btn; openPop.el.remove(); openPop = null; if (same) return; }
+  const lock = i > cur, done = !!G.done[l.key];
+  const el = document.createElement('div');
+  el.className = 'pop' + (lock ? ' lock' : '');
+  el.style.setProperty('--c', l.unit.color);
+  const n = l.unit.lessons.length;
+  el.innerHTML = lock ? `<b>${l.title}</b><span>앞의 레슨을 모두 끝내면 열려요.</span>`
+    : `<b>${l.title}</b><span>${l.unit.title} · 레슨 ${l.li + 1}/${n}${G.best[l.key] != null ? ` · 최고 정확도 ${G.best[l.key]}%` : ''}</span><button class="go">${done ? '다시 하기 +5 XP' : '시작하기 +10 XP'}</button>`;
+  btn.parentElement.appendChild(el);
+  el.onclick = e => e.stopPropagation();
+  const go = el.querySelector('.go'); if (go) go.onclick = () => { el.remove(); openPop = null; startLesson(i); };
+  openPop = { btn, el };
+  sfx.tap();
+}
+document.addEventListener('click', () => { if (openPop) { openPop.el.remove(); openPop = null; } });
+function showTips(ui) {
+  const u = UNITS[ui];
+  sheet(`<img class="mimg" src="${IMG.teach}" alt=""><h2>${ui + 1}단원 · ${u.title}</h2><div class="tips" style="--c:${u.color}">${u.tips}</div><div style="height:18px"></div><button class="btn" id="mOk">알겠어요!</button>`);
+  $('mOk').onclick = closeSheet;
+}
+
+// =====================================================================
+//  글자표 · 나
+// =====================================================================
+function renderChart() {
+  const known = new Set(learnedNow().kana);
+  $('chart').innerHTML = `<div class="sec"><h2>히라가나 46자</h2><p>글자를 누르면 소리를 들을 수 있어요. 배운 글자는 진하게 보여요. (${known.size}/46)</p></div>
+    <div class="grid">${KANA_ROWS.flat().map(k => k ? `<button class="cell ${known.has(k) ? '' : 'new'}" data-k="${k}"><span class="k">${k}</span><span class="r">${KANA[k][0]} · ${KANA[k][1]}</span></button>` : '<div class="cell empty"></div>').join('')}</div>`;
+  $('chart').querySelectorAll('[data-k]').forEach(b => b.onclick = () => say(b.dataset.k));
+}
+function renderMe() {
+  const s = streakAlive(), today = G.days[dayKey()] || 0, L = learnedNow();
+  const wk = []; for (let i = 6; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); wk.push([['일', '월', '화', '수', '목', '금', '토'][d.getDay()], !!G.days[dayKey(d)]]); }
+  $('me').innerHTML = `
+    <div class="card hero"><img src="${IMG.fire}" alt=""><div><div class="big">${s}일</div><div style="font-weight:800">연속 학습 중!</div><div class="week" style="margin:10px 0 0">${wk.map(([d, on]) => `<div>${d}<i class="${on ? 'on' : ''}">${on ? '✓' : ''}</i></div>`).join('')}</div></div></div>
+    <div class="card"><div style="display:flex;justify-content:space-between;font-weight:900"><span>🎯 오늘의 목표</span><span>${Math.min(today, G.goal)} / ${G.goal} XP</span></div><div class="bar"><i style="width:${Math.min(100, today / G.goal * 100)}%"></i></div></div>
+    <div class="stats">
+      <div><b>⭐ ${G.xp}</b><span>모은 경험치</span></div>
+      <div><b>📚 ${G.stats.lessons}</b><span>끝낸 레슨</span></div>
+      <div><b class="jp">あ ${new Set(L.kana).size}</b><span>배운 히라가나 / 46</span></div>
+      <div><b>📝 ${L.words.length}</b><span>배운 단어</span></div>
+    </div>
+    <div class="card">
+      <div class="opt"><span>하루 목표<small>매일 모을 경험치</small></span><div class="seg" id="goalSeg">${[10, 20, 30, 50].map(g => `<button data-g="${g}" class="${G.goal === g ? 'on' : ''}">${g}</button>`).join('')}</div></div>
+      <div class="opt"><span>말하기 속도<small>일본어 음성 빠르기</small></span><div class="seg" id="rateSeg">${[[0.7, '천천히'], [0.9, '보통'], [1.05, '빠르게']].map(([r, t]) => `<button data-r="${r}" class="${G.set.rate === r ? 'on' : ''}">${t}</button>`).join('')}</div></div>
+      <div class="opt"><span>효과음</span><button class="sw ${G.set.sfx ? 'on' : ''}" id="swSfx" aria-label="효과음"></button></div>
+      <div class="opt"><span>하트 제한 없이 공부하기<small>틀려도 하트가 줄지 않아요</small></span><button class="sw ${G.set.noHeart ? 'on' : ''}" id="swHeart" aria-label="하트 제한 끄기"></button></div>
+      <div class="opt"><span>일본어 음성<small>${canSpeak ? `사용 가능 (${esc(jaVoice?.name || "기본 음성")})` : '이 기기에서 일본어 음성을 찾지 못했어요. 듣기 문제는 빠져요.'}</small></span><button class="spk" id="testVoice">🔊</button></div>
+      <div class="opt"><span>처음부터 다시<small>모든 기록이 지워져요</small></span><button class="btn ghost" id="resetBtn" style="width:auto;padding:8px 14px;font-size:14px">초기화</button></div>
+    </div><div style="height:16px"></div>`;
+  $('goalSeg').querySelectorAll('button').forEach(b => b.onclick = () => { G.goal = +b.dataset.g; save(); renderMe(); });
+  $('rateSeg').querySelectorAll('button').forEach(b => b.onclick = () => { G.set.rate = +b.dataset.r; save(); renderMe(); say('こんにちは'); });
+  $('swSfx').onclick = () => { G.set.sfx = !G.set.sfx; save(); renderMe(); sfx.tap(); };
+  $('swHeart').onclick = () => { G.set.noHeart = !G.set.noHeart; save(); renderMe(); updTop(); };
+  $('testVoice').onclick = () => say('はじめまして。よろしくおねがいします。');
+  $('resetBtn').onclick = () => {
+    sheet(`<img class="mimg" src="${IMG.sad}" alt=""><h2>정말 처음부터 할까요?</h2><p>연속 학습, 경험치, 끝낸 레슨이 모두 지워져요.</p><button class="btn bad" id="mYes">모두 지우기</button><button class="btn ghost" id="mNo">취소</button>`);
+    $('mNo').onclick = closeSheet; $('mYes').onclick = () => { G = fresh(); save(); closeSheet(); go('home'); updTop(); };
+  };
+}
+function go(s) {
+  document.querySelectorAll('.screen').forEach(x => x.classList.toggle('on', x.id === s));
+  document.querySelectorAll('.nav button[data-s]').forEach(b => b.classList.toggle('on', b.dataset.s === s));
+  if (s === 'home') renderHome(); if (s === 'chart') renderChart(); if (s === 'me') renderMe();
+  window.scrollTo(0, s === 'home' ? Math.max(0, (document.querySelector('.node.cur')?.getBoundingClientRect().top || 0) + window.scrollY - innerHeight / 2) : 0);
+}
+document.querySelectorAll('.nav button[data-s]').forEach(b => b.onclick = () => { go(b.dataset.s); sfx.tap(); });
+$('navPractice').onclick = () => startPractice();
+$('stHeart').onclick = () => heartSheet();
+$('stStreak').onclick = () => go('me');
+$('stXp').onclick = () => go('me');
+
+// =====================================================================
+//  문제 만들기
+// =====================================================================
+// 받침에 따라 을/를
+function josa(w, a, b) { const m = [...w].reverse().find(c => c >= '가' && c <= '힣'); if (!m) return w + a + '(' + b + ')'; return w + ((m.charCodeAt(0) - 0xAC00) % 28 ? a : b); }
+const optsFrom = (ans, pool, n = 4) => shuffle([ans, ...pick(pool.filter(x => x !== ans), n - 1)]);
+const kanaSub = k => `${KANA[k][0]} · ${KANA[k][1]}`;
+function exK2R(k, pool) { return { t: 'choice', tag: '', q: '이 글자는 어떻게 읽을까요?', show: { jp: k, say: k }, opts: optsFrom(k, pool).map(x => ({ v: x, label: KANA[x][1], sub: KANA[x][0] })), ans: k, say: k, explain: `<span class="jp">${k}</span> = ${kanaSub(k)}` }; }
+function exR2K(k, pool) { return { t: 'choice', q: `'${KANA[k][1]} (${KANA[k][0]})'는 어느 글자일까요?`, opts: optsFrom(k, pool).map(x => ({ v: x, jp: x })), ans: k, say: k, explain: `<span class="jp">${k}</span> = ${kanaSub(k)}` }; }
+function exListenK(k, pool) { return { t: 'listen', q: '들리는 글자를 고르세요', opts: optsFrom(k, pool).map(x => ({ v: x, jp: x })), ans: k, say: k, explain: `<span class="jp">${k}</span> = ${kanaSub(k)}` }; }
+const wordExplain = w => `<span class="jp">${w}</span> (${WORDS[w][2]}) = ${WORDS[w][0]}`;
+function exW2M(w, pool, isNew) { return { t: 'choice', tag: isNew ? '✨ 새 단어' : '', q: '무슨 뜻일까요?', show: { jp: w, say: w, rd: isNew ? `${WORDS[w][1]} · ${WORDS[w][2]}` : '' }, opts: optsFrom(w, pool).map(x => ({ v: x, label: WORDS[x][0] })), ans: w, say: w, explain: wordExplain(w) }; }
+function exM2W(w, pool) { return { t: 'choice', q: `${josa(`'${WORDS[w][0]}'`, '을', '를')} 일본어로?`, opts: optsFrom(w, pool).map(x => ({ v: x, jp: x })), ans: w, say: w, explain: wordExplain(w) }; }
+function exListenW(w, pool) { return { t: 'listen', q: '들리는 단어를 고르세요', opts: optsFrom(w, pool).map(x => ({ v: x, jp: x, sub: WORDS[x][0] })), ans: w, say: w, explain: wordExplain(w), hideSub: true }; }
+function exSpell(w, kanaPool) {
+  const chars = [...w], extra = pick(kanaPool.filter(k => !chars.includes(k)), Math.min(3, Math.max(2, 6 - chars.length)));
+  return { t: 'build', q: '뜻에 맞게 글자를 놓아 보세요', ko: WORDS[w][0], ans: chars, tiles: shuffle([...chars, ...extra]), say: w, joiner: '', explain: wordExplain(w) };
+}
+function exMatch(items, kind) {
+  const pairs = items.map(x => kind === 'kana' ? [x, KANA[x][1]] : [x, WORDS[x][0]]);
+  return { t: 'match', q: '짝을 맞춰 보세요', pairs };
+}
+function exIntroK(k) { return { t: 'intro', kana: k }; }
+function exIntroW(w) { return { t: 'introW', w }; }
+function exSent(s, allSents, listen) {
+  const [r, h] = readSent(s.jp);
+  return { t: 'build', listen, q: listen ? '들리는 문장을 만들어 보세요' : '일본어로 옮겨 보세요', ko: listen ? '' : s.ko, ans: s.jp, tiles: shuffle([...s.jp, ...s.extra]), say: s.jp.join(''), joiner: ' ', explain: `<span class="jp">${s.jp.join(' ')}</span><br><small>${r} · ${h}</small><br>${s.ko}` };
+}
+function exSentMeaning(s, allSents) {
+  const others = pick(allSents.filter(x => x !== s), 3);
+  const [r, h] = readSent(s.jp);
+  return { t: 'choice', q: '무슨 뜻일까요?', show: { jp: s.jp.join(' '), say: s.jp.join(''), rd: '' }, opts: shuffle([s, ...others]).map(x => ({ v: x.ko, label: x.ko })), ans: s.ko, say: s.jp.join(''), explain: `<span class="jp">${s.jp.join(' ')}</span><br><small>${r} · ${h}</small><br>${s.ko}`, one: true };
+}
+function buildLesson(i) {
+  const l = LESSONS[i], L = learned(i), ex = [];
+  const kp = L.kana, wp = L.words;
+  if (l.type === 'kana') {
+    const C = [...l.kana];
+    for (const k of C) { ex.push(exIntroK(k)); ex.push(exK2R(k, kp)); }
+    const later = [];
+    for (const k of shuffle(C)) later.push(canSpeak && Math.random() < 0.5 ? exListenK(k, kp) : exR2K(k, kp));
+    const old = kp.filter(k => !C.includes(k));
+    for (const k of pick(old, 2)) later.push(Math.random() < 0.5 ? exK2R(k, kp) : exR2K(k, kp));
+    ex.push(...shuffle(later), exMatch(pick(C, 5), 'kana'));
+  } else if (l.type === 'words' || l.type === 'phrases') {
+    const W = l.words.map(w => w[0]);
+    if (l.type === 'phrases') { for (const w of W) { ex.push(exIntroW(w)); ex.push(exW2M(w, wp, false)); } }
+    else for (const w of W) ex.push(exW2M(w, wp, true));
+    const later = [];
+    for (const w of pick(W, 3)) later.push(exM2W(w, wp));
+    for (const w of pick(W, 2)) later.push(canSpeak ? exListenW(w, wp) : exM2W(w, wp));
+    if (l.type === 'words') for (const w of pick(W.filter(x => x.length <= 4), 2)) later.push(exSpell(w, kp));
+    ex.push(...shuffle(later), exMatch(pick(W, 5), 'word'));
+  } else if (l.type === 'sentences') {
+    const S = l.sents, all = L.sents;
+    for (const s of S) ex.push(exSent(s, all, false));
+    const later = [];
+    for (const s of pick(S, 3)) later.push(exSentMeaning(s, all));
+    if (canSpeak) for (const s of pick(S, 2)) later.push(exSent(s, all, true));
+    ex.push(...shuffle(later));
+  } else {
+    // 단원 복습: 이 단원에서 배운 것
+    const U = l.unit, uk = [], uw = [], us = [];
+    for (const x of U.lessons) { if (x.kana) uk.push(...x.kana); if (x.words) uw.push(...x.words.map(w => w[0])); if (x.sents) us.push(...x.sents); }
+    for (const k of pick(uk, 5)) ex.push([exK2R, exR2K, canSpeak ? exListenK : exK2R][Math.floor(Math.random() * 3)](k, kp));
+    for (const w of pick(uw, 5)) ex.push([exW2M, exM2W, canSpeak ? exListenW : exW2M][Math.floor(Math.random() * 3)](w, wp));
+    for (const w of pick(uw.filter(x => readKana(x) && x.length <= 4), 2)) ex.push(exSpell(w, kp));
+    for (const s of pick(us, 3)) ex.push(exSent(s, L.sents, false));
+    const shuffled = shuffle(ex);
+    shuffled.push(uk.length >= 5 ? exMatch(pick(uk, 5), 'kana') : exMatch(pick(uw, 5), 'word'));
+    return shuffled;
+  }
+  return ex;
+}
+function buildPractice() {
+  const L = learnedNow(), ex = [];
+  if (!L.kana.length) return null;
+  for (const k of pick(L.kana, 5)) ex.push([exK2R, exR2K, canSpeak ? exListenK : exR2K][Math.floor(Math.random() * 3)](k, L.kana));
+  if (L.words.length >= 4) for (const w of pick(L.words, 4)) ex.push([exW2M, exM2W, canSpeak ? exListenW : exW2M][Math.floor(Math.random() * 3)](w, L.words));
+  if (L.sents.length) for (const s of pick(L.sents, 2)) ex.push(exSent(s, L.sents, false));
+  const out = shuffle(ex);
+  out.push(L.words.length >= 5 && Math.random() < 0.5 ? exMatch(pick(L.words, 5), 'word') : exMatch(pick(L.kana, Math.min(5, L.kana.length)), 'kana'));
+  return out;
+}
+
+// =====================================================================
+//  레슨 진행
+// =====================================================================
+let S = null;   // 진행 중인 레슨
+function startLesson(i) {
+  regen();
+  if (!G.set.noHeart && G.hearts <= 0) { heartSheet(); return; }
+  S = { i, ex: buildLesson(i), pos: 0, total: 0, right: 0, wrong: 0, t0: Date.now(), practice: false, missed: new Set() };
+  S.total = S.ex.length;
+  openLesson();
+}
+function startPractice() {
+  const ex = buildPractice();
+  if (!ex) { toast('첫 레슨을 끝내면 연습할 수 있어요!'); return; }
+  S = { i: -1, ex, pos: 0, total: ex.length, right: 0, wrong: 0, t0: Date.now(), practice: true, missed: new Set() };
+  openLesson();
+}
+function openLesson() { $('lesson').classList.add('on'); document.body.style.overflow = 'hidden'; render(); }
+function closeLesson() { $('lesson').classList.remove('on'); document.body.style.overflow = ''; speechSynthesis?.cancel?.(); S = null; updTop(); }
+$('lQuit').onclick = () => {
+  sheet(`<img class="mimg" src="${IMG.sad}" alt=""><h2>그만할까요?</h2><p>지금 그만두면 이 레슨의 진행이 사라져요.</p><button class="btn" id="mNo">계속 공부하기</button><button class="btn ghost" id="mYes" style="color:var(--bad)">그만하기</button>`);
+  $('mNo').onclick = closeSheet; $('mYes').onclick = () => { closeSheet(); closeLesson(); renderHome(); };
+};
+
+let cur = null, chosen = null, phase = 'ask';   // ask → fb
+function render() {
+  cur = S.ex[S.pos]; chosen = null; phase = 'ask';
+  $('lProg').style.width = (S.pos / S.ex.length * 100) + '%';
+  $('lHearts').textContent = S.practice ? '💪 연습' : G.set.noHeart ? '❤️ ∞' : `❤️ ${G.hearts}`;
+  const foot = $('lFoot'); foot.className = 'lfoot';
+  const btn = $('lBtn'); btn.className = 'btn'; btn.disabled = true; btn.textContent = '확인';
+  const body = $('lBody'); body.scrollTop = 0;
+  const e = cur;
+  if (e.t === 'intro') {
+    const k = e.kana;
+    body.innerHTML = `<div class="tag">✨ 새 글자</div><div class="q">새 글자를 만나 봐요</div><div class="bigkana">${k}</div><div class="introRd">${KANA[k][1]}<small>${KANA[k][0]}</small></div><div class="introSpk"><button class="spk" id="sp1">🔊</button><button class="spk slow" id="sp2">🐢</button></div>${hintFor(k)}`;
+    btn.disabled = false; btn.textContent = '계속';
+    wireSpeak(k); say(k);
+  } else if (e.t === 'introW') {
+    const w = e.w, [m, r, h] = WORDS[w];
+    body.innerHTML = `<div class="tag">✨ 새 표현</div><div class="q">새 표현을 들어 봐요</div><div class="bigkana word">${w}</div><div class="introRd">${m}<small>${h} · ${r}</small></div><div class="introSpk"><button class="spk" id="sp1">🔊</button><button class="spk slow" id="sp2">🐢</button></div>${w === 'こんにちは' || w === 'こんばんは' ? '<div class="hint">💡 마지막 <b class="jp">は</b>는 \'하\'가 아니라 <b>\'와\'</b>로 읽어요.</div>' : ''}`;
+    btn.disabled = false; btn.textContent = '계속';
+    wireSpeak(w); say(w);
+  } else if (e.t === 'choice' || e.t === 'listen') {
+    let top = '';
+    if (e.t === 'listen') top = `<div class="listen"><button class="spk" id="sp1">🔊</button><button class="spk slow" id="sp2">🐢</button></div>`;
+    else if (e.show) top = `<div class="qcard"><img src="${IMG.wave}" alt=""><div class="bubble"><span class="main">${e.show.jp}</span><button class="spk" id="sp1">🔊</button>${e.show.rd ? `<span class="rd">${e.show.rd}</span>` : ''}</div></div>`;
+    body.innerHTML = `${e.tag ? `<div class="tag">${e.tag}</div>` : ''}<div class="q">${e.q}</div>${top}<div class="opts ${e.one ? 'one' : ''}">${e.opts.map((o, j) => `<button class="o" data-j="${j}"><span class="n">${j + 1}</span>${o.jp ? `<span class="jp">${o.jp}</span>` : `<span>${esc(o.label)}</span>`}${o.sub && !e.hideSub ? `<small>${o.sub}</small>` : ''}</button>`).join('')}</div>`;
+    body.querySelectorAll('.o').forEach(b => b.onclick = () => choose(+b.dataset.j));
+    if (e.t === 'listen') { wireSpeak(e.say); setTimeout(() => say(e.say), 250); }
+    else if (e.show) { wireSpeak(e.show.say); if (e.show.jp.length > 1 || e.tag) setTimeout(() => say(e.show.say), 250); }
+  } else if (e.t === 'match') {
+    const L = shuffle(e.pairs.map((p, j) => ({ j, s: p[0] }))), R = shuffle(e.pairs.map((p, j) => ({ j, s: p[1] })));
+    e.left = null; e.got = 0;
+    body.innerHTML = `<div class="q">${e.q}</div><div class="match"><div class="col">${L.map(x => `<button class="o" data-side="L" data-j="${x.j}"><span class="jp">${x.s}</span></button>`).join('')}</div><div class="col">${R.map(x => `<button class="o" data-side="R" data-j="${x.j}"><span>${esc(x.s)}</span></button>`).join('')}</div></div>`;
+    body.querySelectorAll('.o').forEach(b => b.onclick = () => matchTap(b));
+  } else if (e.t === 'build') {
+    e.picked = [];
+    const top = e.listen ? `<div class="listen"><button class="spk" id="sp1">🔊</button><button class="spk slow" id="sp2">🐢</button></div>`
+      : `<div class="qcard"><img src="${IMG.teach}" alt=""><div class="bubble"><span class="main ko">${esc(e.ko || e.q)}</span></div></div>`;
+    body.innerHTML = `<div class="q">${e.q}</div>${top}<div class="ansline" id="ans"></div><div class="ansline"></div><div class="bank" id="bank">${e.tiles.map((t, j) => `<button class="tile" data-j="${j}">${t}</button>`).join('')}</div>`;
+    body.querySelectorAll('#bank .tile').forEach(b => b.onclick = () => buildTap(+b.dataset.j));
+    if (e.listen) { wireSpeak(e.say); setTimeout(() => say(e.say), 250); }
+  }
+}
+// 글자 외우기 힌트
+const HINTS = {
+  'あ': '십자가(十) 아래 둥근 고리 — \'아!\' 하고 놀라는 모양', 'い': '두 줄이 나란히 — 이(2) 개의 막대', 'う': '위에 점 하나, 아래로 굽은 획 — 입을 오므린 \'우\'', 'え': '\'에\'에 꼬리 달린 모양', 'お': 'あ와 닮았지만 오른쪽 위에 점이 있어요',
+  'か': '칼(か)을 휘두르는 모양', 'き': 'か에 가로획이 하나 더 — 열쇠(키) 모양', 'く': '부리처럼 꺾인 \'ㄱ\' — 쿠!', 'け': 'け는 왼쪽 세로획 + 오른쪽의 \'十\'', 'こ': '두 줄이 마주 보는 모양 — 코 구멍 두 개',
+  'し': '낚싯바늘 모양', 'つ': '옆으로 누운 갈고리 — 파도처럼', 'さ': 'ち와 좌우가 반대예요', 'ち': 'さ와 좌우가 반대예요',
+  'ぬ': '꼬리에 동그라미가 있어요 (め에는 없어요)', 'め': '꼬리에 동그라미가 없어요 (ぬ에는 있어요)', 'ね': 'れ와 닮았지만 끝이 동그랗게 말려요', 'れ': 'ね와 닮았지만 끝이 바깥으로 뻗어요',
+  'は': '\'~은/는\' 조사로 쓰면 \'와\'로 읽어요', 'わ': 'れ·ね와 닮았지만 끝이 둥글게 닫혀요', 'を': '조사 \'~을/를\'로만 써요', 'ん': '단어 맨 앞에는 오지 않는 받침 소리',
+  'る': '끝이 동그랗게 말려요 (ろ는 말리지 않아요)', 'ろ': '끝이 말리지 않아요 (る는 말려요)', 'ほ': 'は에 가로줄이 하나 더 있어요', 'ま': 'ほ의 오른쪽 부분과 닮았어요',
+};
+const hintFor = k => HINTS[k] ? `<div class="hint">💡 ${HINTS[k]}</div>` : '';
+function wireSpeak(text) {
+  const a = $('sp1'), b = $('sp2');
+  if (a) a.onclick = () => say(text);
+  if (b) b.onclick = () => say(text, true);
+}
+function choose(j) {
+  if (phase !== 'ask') return;
+  chosen = j;
+  $('lBody').querySelectorAll('.o').forEach((b, k) => b.classList.toggle('sel', k === j));
+  $('lBtn').disabled = false; sfx.tap();
+  const o = cur.opts[j]; if (o.jp && cur.t !== 'listen') say(o.jp);
+}
+function matchTap(b) {
+  const e = cur;
+  if (b.classList.contains('gone')) return;
+  const side = b.dataset.side, j = +b.dataset.j;
+  if (side === 'L') say(b.textContent);
+  const body = $('lBody');
+  if (!e.left || e.left.side === side) {
+    body.querySelectorAll(`.o[data-side="${side}"]`).forEach(x => x.classList.remove('sel'));
+    b.classList.add('sel'); e.left = { side, j, b }; sfx.tap(); return;
+  }
+  const other = e.left; e.left = null;
+  if (other.j === j) {
+    [other.b, b].forEach(x => { x.classList.remove('sel'); x.classList.add('right'); });
+    sfx.pair();
+    setTimeout(() => [other.b, b].forEach(x => { x.classList.remove('right'); x.classList.add('gone'); }), 350);
+    if (++e.got === e.pairs.length) setTimeout(() => feedback(true), 400);
+  } else {
+    [other.b, b].forEach(x => { x.classList.remove('sel'); x.classList.add('wrong'); setTimeout(() => x.classList.remove('wrong'), 400); });
+    sfx.bad(); e.mist = (e.mist || 0) + 1;
+  }
+}
+function buildTap(j) {
+  if (phase !== 'ask') return;
+  const e = cur;
+  e.picked.push(j); sfx.tap();
+  drawBuild();
+  say(e.tiles[j]);
+}
+function drawBuild() {
+  const e = cur, ans = $('ans'), bank = $('bank');
+  ans.innerHTML = e.picked.map((j, n) => `<button class="tile" data-n="${n}">${e.tiles[j]}</button>`).join('');
+  ans.querySelectorAll('.tile').forEach(b => b.onclick = () => { if (phase !== 'ask') return; e.picked.splice(+b.dataset.n, 1); sfx.tap(); drawBuild(); });
+  bank.querySelectorAll('.tile').forEach(b => b.classList.toggle('ph', e.picked.includes(+b.dataset.j)));
+  $('lBtn').disabled = !e.picked.length;
+}
+$('lBtn').onclick = () => {
+  if (!S) return;
+  if (phase === 'fb') return next();
+  const e = cur;
+  if (e.t === 'intro' || e.t === 'introW') return next();
+  if (e.t === 'choice' || e.t === 'listen') { if (chosen == null) return; feedback(e.opts[chosen].v === e.ans); }
+  else if (e.t === 'build') { const got = e.picked.map(j => e.tiles[j]); feedback(got.join('') === e.ans.join('')); }
+};
+const PRAISE = ['훌륭해요!', '정답이에요!', '완벽해요!', '좋아요!', 'すごい! 대단해요!', '잘했어요!'];
+function feedback(ok) {
+  phase = 'fb';
+  const e = cur, foot = $('lFoot'), btn = $('lBtn');
+  foot.className = 'lfoot ' + (ok ? 'ok' : 'bad');
+  $('fbIc').textContent = ok ? '✔️' : '✖️';
+  $('fbT').textContent = ok ? PRAISE[Math.floor(Math.random() * PRAISE.length)] : '아쉬워요!';
+  $('fbA').innerHTML = e.t === 'match' ? (e.mist ? `실수 ${e.mist}번 — 다음엔 한 번에!` : '한 번에 다 맞혔어요!') : (ok ? '' : '정답: ') + (e.explain || '');
+  btn.disabled = false; btn.textContent = '계속'; btn.className = 'btn ' + (ok ? 'ok' : 'bad');
+  if (e.t === 'choice' || e.t === 'listen') {
+    $('lBody').querySelectorAll('.o').forEach((b, k) => { b.disabled = true; if (e.opts[k].v === e.ans) b.classList.add('right'); else if (k === chosen) b.classList.add('wrong'); });
+  }
+  if (ok) { S.right++; G.stats.right++; sfx.ok(); }
+  else {
+    S.wrong++; G.stats.wrong++; sfx.bad(); S.missed.add(S.pos);
+    // 틀린 문제는 끝에 한 번 더
+    if (!e.again) S.ex.push({ ...e, again: true, opts: e.opts ? shuffle(e.opts) : e.opts, tiles: e.tiles ? shuffle(e.tiles) : e.tiles });
+    if (!S.practice && !G.set.noHeart) { regen(); if (G.hearts >= HEART_MAX) G.heartT = Date.now(); G.hearts = Math.max(0, G.hearts - 1); $('lHearts').textContent = `❤️ ${G.hearts}`; save(); }
+  }
+  if (e.say && e.t !== 'match') setTimeout(() => say(e.say), ok ? 150 : 350);
+}
+function next() {
+  if (!S.practice && !G.set.noHeart && G.hearts <= 0) { outOfHearts(); return; }
+  S.pos++;
+  if (S.pos >= S.ex.length) finish(); else render();
+}
+function outOfHearts() {
+  sheet(`<img class="mimg" src="${IMG.sad}" alt=""><h2>하트를 다 썼어요</h2><p>하트는 ${HEART_MIN}분마다 하나씩 다시 생겨요.<br>연습을 하면 하트를 바로 하나 받을 수 있어요!</p><button class="btn blue" id="mPr">💪 연습하고 하트 받기</button><button class="btn ghost" id="mOut">레슨 나가기</button>`);
+  $('mPr').onclick = () => { closeSheet(); closeLesson(); startPractice(); };
+  $('mOut').onclick = () => { closeSheet(); closeLesson(); renderHome(); };
+}
+function finish() {
+  $('lProg').style.width = '100%';
+  const acc = Math.round(S.right / Math.max(1, S.right + S.wrong) * 100), sec = Math.round((Date.now() - S.t0) / 1000);
+  let xp, title;
+  if (S.practice) {
+    xp = 5; title = '연습 완료!';
+    const before = G.hearts; if (G.hearts < HEART_MAX) { G.hearts++; if (G.hearts >= HEART_MAX) G.heartT = 0; }
+    S.heartGain = G.hearts > before;
+  } else {
+    const l = LESSONS[S.i], first = !G.done[l.key];
+    xp = (first ? 10 : 5) + (S.wrong === 0 ? 5 : 0);
+    G.done[l.key] = true; G.best[l.key] = Math.max(G.best[l.key] || 0, acc);
+    G.stats.lessons++; if (S.wrong === 0) G.stats.perfect++;
+    title = l.type === 'review' ? '단원 완료! 👑' : S.wrong === 0 ? '완벽한 레슨!' : '레슨 완료!';
+  }
+  G.xp += xp;
+  const newDay = markToday(xp);
+  save();
+  sfx.done();
+  const isLast = !S.practice && S.i === LESSONS.length - 1;
+  $('full').innerHTML = `<img src="${IMG.joy}" alt=""><h1>${title}</h1><div class="sub">${S.practice ? (S.heartGain ? '하트 ❤️ 하나를 받았어요!' : '실력이 단단해졌어요!') : isLast ? '모든 단원을 끝냈어요! 정말 대단해요!' : '냥코 선생이 칭찬하고 있어요!'}</div>
+    <div class="boxes"><div style="--b:var(--gold)"><span>경험치</span><b>⭐ ${xp}</b></div><div style="--b:var(--ok)"><span>정확도</span><b>🎯 ${acc}%</b></div><div style="--b:var(--blue)"><span>걸린 시간</span><b>⏱ ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}</b></div></div>
+    <button class="btn" id="fNext">계속</button>`;
+  $('full').classList.add('on');
+  $('fNext').onclick = () => {
+    if (newDay) return showStreak();
+    $('full').classList.remove('on'); closeLesson(); go('home');
+  };
+}
+function showStreak() {
+  const s = G.streak;
+  const wk = []; for (let i = 6; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); wk.push([['일', '월', '화', '수', '목', '금', '토'][d.getDay()], !!G.days[dayKey(d)]]); }
+  $('full').innerHTML = `<img src="${IMG.fire}" alt=""><div class="streakNum">${s}</div><h1 style="color:#ff8a1f">일 연속 학습!</h1><div class="sub">${s === 1 ? '오늘부터 시작이에요. 내일도 만나요!' : '불꽃이 꺼지지 않게 내일도 한 레슨!'}</div>
+    <div class="week">${wk.map(([d, on]) => `<div>${d}<i class="${on ? 'on' : ''}">${on ? '🔥' : ''}</i></div>`).join('')}</div><button class="btn" id="fNext">좋아요!</button>`;
+  sfx.done();
+  $('fNext').onclick = () => { $('full').classList.remove('on'); closeLesson(); go('home'); };
+}
+
+// =====================================================================
+//  창 · 알림
+// =====================================================================
+function sheet(html) { $('sheet').innerHTML = html; $('modal').classList.add('on'); }
+function closeSheet() { $('modal').classList.remove('on'); }
+$('modal').addEventListener('click', e => { if (e.target.id === 'modal') closeSheet(); });
+let toastT;
+function toast(s) { const t = $('toast'); t.textContent = s; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 1800); }
+function heartSheet() {
+  regen();
+  const left = heartLeft(), m = Math.ceil(left / 60000);
+  sheet(`<img class="mimg" src="${G.hearts ? IMG.wave : IMG.sad}" alt=""><h2>${G.set.noHeart ? '하트 제한 꺼짐' : `하트 ${G.hearts} / ${HEART_MAX}`}</h2><p>${G.set.noHeart ? '틀려도 하트가 줄지 않아요. \'나\' 화면에서 바꿀 수 있어요.' : `레슨에서 틀리면 하트가 하나 줄어요.<br>${G.hearts < HEART_MAX ? `다음 하트까지 <b>${m}분</b> 남았어요.` : '하트가 가득 찼어요!'}<br>연습을 끝내면 하트를 하나 받아요.`}</p><button class="btn blue" id="mPr">💪 연습하기</button><button class="btn ghost" id="mOk">닫기</button>`);
+  $('mPr').onclick = () => { closeSheet(); startPractice(); };
+  $('mOk').onclick = closeSheet;
+}
+// 키보드: 1~4 고르기, Enter 확인/계속
+document.addEventListener('keydown', e => {
+  if (!S || $('modal').classList.contains('on')) return;
+  if ($('full').classList.contains('on')) { if (e.key === 'Enter') $('fNext')?.click(); return; }
+  if (e.key === 'Enter') { e.preventDefault(); if (!$('lBtn').disabled) $('lBtn').click(); }
+  const n = +e.key; if (n >= 1 && n <= 4 && cur && cur.opts && phase === 'ask') choose(n - 1);
+});
+document.addEventListener('visibilitychange', () => { if (!document.hidden) updTop(); });
+setInterval(updTop, 30000);
+
+updTop(); go('home');
+if (!G.stats.lessons && !G.seenHello) {
+  G.seenHello = true; save();
+  sheet(`<img class="mimg" src="${IMG.wave}" alt=""><h2>こんにちは! 안녕하세요!</h2><p>저는 <b>냥코 선생</b>이에요.<br>하루 5분, 히라가나부터 인사말과 자기소개까지<br>게임처럼 함께 배워 봐요!</p><button class="btn" id="mGo">첫 레슨 시작하기</button><button class="btn ghost" id="mLater">둘러볼게요</button>`);
+  $('mGo').onclick = () => { closeSheet(); startLesson(0); };
+  $('mLater').onclick = closeSheet;
+}
+window.__nihongo = { get G() { return G; }, get S() { return S; }, get cur() { return cur; }, LESSONS, buildLesson, buildPractice, set canSpeak(v) { canSpeak = v; } };   // 테스트용
+})();
+</script>
+</body>
+</html>

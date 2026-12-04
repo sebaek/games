@@ -11,6 +11,7 @@
   :root { --bg: #17110d; --panel: #2a1f17; --paper: #f4e7c9; --paper2: #ead9b2; --ink: #2b1d12; --red: #b8322a; --gold: #e8b64a; --muted: #b9a68a; --green: #3f9a5a; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { height: 100%; }
+  html { background: var(--bg); }
   body {
     font-family: "Pretendard", system-ui, sans-serif; color: var(--paper);
     background: radial-gradient(ellipse at top, #3a2618 0%, var(--bg) 60%) fixed;
@@ -18,6 +19,18 @@
     -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
   }
   .app { width: 100%; max-width: 480px; min-height: 100%; display: flex; flex-direction: column; }
+  .app > * { flex-shrink: 0; }   /* 화면이 짧아도 전투 화면·패널이 찌그러지지 않게 */
+  @media (max-width: 360px) {
+    .title { font-size: 18px; }
+    .chip { font-size: 14px; padding: 5px 8px; }
+    .chip small { display: none; }
+    .sub { font-size: 11.5px; }
+    .buy { min-width: 84px; font-size: 13px; }
+    .por { width: 50px; height: 50px; }
+    .story .box { font-size: 16px; padding: 20px 14px 24px; }
+    .story .ttl { font-size: 28px; }
+  }
+  @media (max-height: 700px) { .sk { max-height: 70px; } .story .face { height: 38vh; bottom: 150px; } }
   .top { display: flex; align-items: center; gap: 8px; padding: 8px 10px 4px; }
   .back { color: var(--muted); text-decoration: none; font-size: 14px; white-space: nowrap; }
   .title { flex: 1; text-align: center; font-family: "Black Han Sans", sans-serif; font-size: 20px; color: var(--gold); letter-spacing: 1px; text-shadow: 0 2px 0 #000; }
@@ -363,7 +376,7 @@ const gidx = () => (G.ch - 1) * 10 + (G.st - 1);
 const baseHp = g => 10 * Math.pow(1.75, g);
 const isBossStage = () => G.st === 5 || G.st === 10;
 const bondLv = id => { const b = G.gens[id].bond; let l = 0; while (l < BOND_XP.length && b >= BOND_XP[l]) l++; return l; };
-const owned = id => G.gens[id].has;
+const owned = id => !!G.gens[id].has;
 const skillOn = id => buffs[id] > 0;
 function genDps(id, lv = G.gens[id].lv) {
   if (!lv || !owned(id)) return 0;

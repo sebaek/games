@@ -48,6 +48,8 @@
   .node .bub::after { content: ''; position: absolute; top: 100%; left: 50%; transform: translateX(-50%); border: 7px solid transparent; border-top-color: #fff; }
   @keyframes bob { 50% { transform: translate(-50%, -5px); } }
   .mascot-side { position: absolute; width: 112px; pointer-events: none; }
+  .path > div { position: relative; z-index: 1; }
+  .path > div.popup { z-index: 20; }
   .pop { position: absolute; z-index: 5; top: calc(100% + 16px); left: 50%; transform: translateX(-50%); width: 250px; background: var(--c); color: #fff; border-radius: 16px; padding: 14px; text-align: left; box-shadow: 0 8px 20px #0002; font-family: Pretendard, sans-serif; cursor: default; }
   .pop.lock { background: #f3efec; color: var(--ink); border: 2px solid var(--line); }
   .pop::before { content: ''; position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); border: 9px solid transparent; border-bottom-color: inherit; border-bottom-color: var(--c); }
@@ -420,6 +422,8 @@ function updTop() {
 // =====================================================================
 const ICON = l => l.type === 'kana' ? l.kana[0] : l.type === 'review' ? '★' : l.type === 'words' ? '語' : l.type === 'phrases' ? '話' : '文';
 let openPop = null;
+// 팝오버를 닫을 때 올려 둔 계단 층도 되돌린다
+function closePop() { if (!openPop) return; openPop.el.remove(); openPop.btn.parentElement.classList.remove('popup'); openPop = null; }
 function renderHome() {
   const cur = curIdx();
   let html = '', n = 0;
@@ -443,7 +447,7 @@ function renderHome() {
 }
 function showPop(btn) {
   const i = +btn.dataset.i, l = LESSONS[i], cur = curIdx();
-  if (openPop) { const same = openPop.btn === btn; openPop.el.remove(); openPop = null; if (same) return; }
+  if (openPop) { const same = openPop.btn === btn; closePop(); if (same) return; }
   const lock = i > cur, done = !!G.done[l.key];
   const el = document.createElement('div');
   el.className = 'pop' + (lock ? ' lock' : '');
@@ -452,12 +456,13 @@ function showPop(btn) {
   el.innerHTML = lock ? `<b>${l.title}</b><span>앞의 레슨을 모두 끝내면 열려요.</span>`
     : `<b>${l.title}</b><span>${l.unit.title} · 레슨 ${l.li + 1}/${n}${G.best[l.key] != null ? ` · 최고 정확도 ${G.best[l.key]}%` : ''}</span><button class="go">${done ? '다시 하기 +5 XP' : '시작하기 +10 XP'}</button>`;
   btn.parentElement.appendChild(el);
+  btn.parentElement.classList.add('popup');   // 이 계단을 다른 계단들보다 위로
   el.onclick = e => e.stopPropagation();
-  const go = el.querySelector('.go'); if (go) go.onclick = () => { el.remove(); openPop = null; startLesson(i); };
+  const go = el.querySelector('.go'); if (go) go.onclick = () => { closePop(); startLesson(i); };
   openPop = { btn, el };
   sfx.tap();
 }
-document.addEventListener('click', () => { if (openPop) { openPop.el.remove(); openPop = null; } });
+document.addEventListener('click', closePop);
 function showTips(ui) {
   const u = UNITS[ui];
   sheet(`<img class="mimg" src="${IMG.teach}" alt=""><h2>${ui + 1}단원 · ${u.title}</h2><div class="tips" style="--c:${u.color}">${u.tips}</div><div style="height:18px"></div><button class="btn" id="mOk">알겠어요!</button>`);

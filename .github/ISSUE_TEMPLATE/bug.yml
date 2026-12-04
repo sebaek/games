@@ -1,0 +1,36 @@
+name: 🐞 버그 신고
+description: 게임에서 이상한 점을 알려 주세요
+title: "[게임 이름] "
+labels: ["bug"]
+body:
+  - type: input
+    id: game
+    attributes:
+      label: 어떤 게임인가요?
+      placeholder: 예) 냥냥 구조대
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: 무슨 문제가 있었나요?
+      placeholder: 예) 실외기에 붙었는데 갑자기 물에 빠졌어요
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 어떻게 하면 다시 생기나요? (선택)
+      placeholder: |
+        1. 실외기로 점프
+        2. 바로 다시 점프
+  - type: input
+    id: device
+    attributes:
+      label: 기기 정보 (자동 입력)
+      description: 게임 화면의 🐞 신고 버튼으로 열면 자동으로 채워져요
+  - type: textarea
+    id: screenshot
+    attributes:
+      label: 스크린샷 (선택)
+      description: 이미지를 여기에 끌어다 놓으면 첨부돼요

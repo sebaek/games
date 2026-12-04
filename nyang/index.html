@@ -24,6 +24,7 @@
   .help { margin-top: 8px; color: var(--muted); font-size: 13px; text-align: center; }
   .help b { color: var(--text); }
 </style>
+<script src="../bug.js" defer></script>
 </head>
 <body>
 <div class="wrap">
@@ -121,7 +122,7 @@
     const ahead = cam.alt + VH + 500;
     while (spawn.wallAlt < ahead) {
       const lv = level();
-      const gap = rand(210, 330) - lv * 90;
+      const gap = rand(230, 350) - lv * 90;
       spawn.wallAlt += gap;
       if (spawn.wallAlt < 300 || Math.random() > 0.55 + lv * 0.35) continue;
       let side = Math.random() < 0.5 ? 'L' : 'R';
@@ -129,8 +130,8 @@
       if (spawn.wallAlt - spawn.lastSide[other] < 170) continue;   // 양쪽이 동시에 막히면 피할 곳이 없으므로 건너뜀
       if (spawn.wallAlt - spawn.lastSide[side] < 150) continue;
       const kind = Math.random() < 0.55 ? 'ac' : 'rack';
-      const depth = kind === 'ac' ? 46 : 50;
-      const h = kind === 'ac' ? 40 : 18;
+      const depth = kind === 'ac' ? 60 : 50;
+      const h = kind === 'ac' ? 72 : 18;
       walls.push({ kind, side, alt: spawn.wallAlt, h, depth });
       spawn.lastSide[side] = spawn.wallAlt;
     }
@@ -202,7 +203,8 @@
     } else {
       // 벽(또는 실외기 옆면)에 붙어 있으면 점점 빨라지며 미끄러져 내려간다
       P.cling += dt;
-      P.slide = Math.min(SLIDE_MAX, SLIDE0 + P.cling * 120);
+      // 실외기 옆면은 덜 미끄러워서 천천히 내려간다
+      P.slide = P.perch ? Math.min(75, 22 + P.cling * 35) : Math.min(SLIDE_MAX, SLIDE0 + P.cling * 120);
       P.alt -= P.slide * dt;
       P.run += dt * 12;
       slideFx(dt);
@@ -396,9 +398,9 @@
       ctx.fillStyle = '#e8ebf0'; rr(x0, y, w.depth, w.h, 5); ctx.fill();
       ctx.strokeStyle = '#9aa3b0'; ctx.lineWidth = 2; ctx.stroke();
       const cx = x0 + w.depth / 2, cy = y + w.h / 2;
-      ctx.beginPath(); ctx.arc(cx, cy, 13, 0, Math.PI * 2); ctx.fillStyle = '#c4cad3'; ctx.fill();
+      ctx.beginPath(); ctx.arc(cx, cy, 20, 0, Math.PI * 2); ctx.fillStyle = '#c4cad3'; ctx.fill();
       ctx.save(); ctx.translate(cx, cy); ctx.rotate(t * 8);
-      ctx.fillStyle = '#7d8693'; for (let i = 0; i < 3; i++) { ctx.rotate(Math.PI * 2 / 3); ctx.fillRect(-2, -11, 4, 11); }
+      ctx.fillStyle = '#7d8693'; for (let i = 0; i < 3; i++) { ctx.rotate(Math.PI * 2 / 3); ctx.fillRect(-2.5, -17, 5, 17); }
       ctx.restore();
       ctx.fillStyle = '#7d8693'; ctx.fillRect(x0 + 4, y + w.h, 4, 6); ctx.fillRect(x0 + w.depth - 8, y + w.h, 4, 6);
     } else {

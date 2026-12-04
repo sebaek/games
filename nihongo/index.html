@@ -281,9 +281,42 @@ const save = () => store.set('nihongo-save', G);
 const LESSONS = [];   // 평평하게 펼친 레슨 목록
 UNITS.forEach((u, ui) => u.lessons.forEach((l, li) => LESSONS.push({ ...l, unit: u, ui, li, key: `${u.id}-${li}` })));
 const WORDS = {};     // 일본어 → [뜻, 로마자, 한글]
+// 글자 단위로 나누기: きゃ처럼 작은 ゃゅょ가 붙으면 한 단위
+const SMALL = 'ゃゅょャュョ';
+function units(s) {
+  const a = [...s], u = [];
+  for (let i = 0; i < a.length; i++) {
+    if (a[i + 1] && SMALL.includes(a[i + 1]) && KANA[a[i] + a[i + 1]]) { u.push(a[i] + a[i + 1]); i++; }
+    else u.push(a[i]);
+  }
+  return u;
+}
+const isKata = s => /[\u30A1-\u30FA]/.test(s);
+const LONGV = { a: 'ā', i: 'ī', u: 'ū', e: 'ē', o: 'ō' };
+// 마지막 한글 글자에 받침 붙이기 (4=ㄴ, 16=ㅁ, 19=ㅅ, 21=ㅇ)
+function addJong(h, j) {
+  const c = h.charCodeAt(h.length - 1);
+  if (!h || c < 0xAC00 || c > 0xD7A3 || (c - 0xAC00) % 28) return h + ({ 4: 'ㄴ', 16: 'ㅁ', 19: 'ㅅ', 21: 'ㅇ' }[j]);
+  return h.slice(0, -1) + String.fromCharCode(c + j);
+}
+// 단어 읽기: [로마자, 한글] — 작은 っ, 긴소리, ん 받침까지 처리
 function readKana(s) {
-  let r = '', h = '';
-  for (const ch of s) { const k = KANA[ch]; if (!k) return null; r += k[0]; h += k[1]; }
+  const u = units(s); let r = '', h = '', tsu = false;
+  for (let i = 0; i < u.length; i++) {
+    const x = u[i];
+    if (x === 'っ' || x === 'ッ') { tsu = true; h = addJong(h, 19); continue; }
+    if (x === 'ー') { const lv = r.slice(-1); if (LONGV[lv]) r = r.slice(0, -1) + LONGV[lv]; h += '-'; continue; }
+    if (x === 'ん' || x === 'ン') {
+      const nx = u[i + 1] && KANA[u[i + 1]] ? KANA[u[i + 1]][0][0] : '';
+      r += 'n'; h = h ? addJong(h, nx && 'kg'.includes(nx) ? 21 : nx && 'mbp'.includes(nx) ? 16 : 4) : '응'; continue;
+    }
+    const k = KANA[x]; if (!k) return null;
+    let rr = k[0];
+    const lv = r.slice(-1);
+    if (r && rr.length === 1 && (rr === lv || (lv === 'e' && rr === 'i') || (lv === 'o' && rr === 'u'))) { r = r.slice(0, -1) + LONGV[lv]; h += '-'; continue; }
+    if (tsu) { rr = (rr.startsWith('ch') ? 't' : rr[0]) + rr; tsu = false; }
+    r += rr; h += k[1];
+  }
   return [r, h];
 }
 for (const l of LESSONS) {
@@ -402,7 +435,7 @@ function renderHome() {
     html += '</div>';
     if (cur === start) html = html.replace(/<div class="path">(?![\s\S]*<div class="path">)/, '<div class="path hascur">');
   });
-  html += `<div class="endcap">🎌 여기까지 배우면 히라가나와 첫인사, 자기소개를 할 수 있어요.<br>가타카나와 숫자 단원은 곧 추가될 예정이에요!</div>`;
+  html += `<div class="endcap">🎌 여기까지 오면 히라가나·가타카나를 모두 읽고, 인사·자기소개·숫자·주문까지 할 수 있어요!<br>다음 단원(시간·날짜, 동사)도 이어서 추가될 예정이에요.</div>`;
   $('home').innerHTML = html;
   $('home').querySelectorAll('.node').forEach(b => b.onclick = e => { e.stopPropagation(); showPop(b); });
   $('home').querySelectorAll('[data-tip]').forEach(b => b.onclick = () => showTips(+b.dataset.tip));
@@ -434,10 +467,16 @@ function showTips(ui) {
 // =====================================================================
 //  글자표 · 나
 // =====================================================================
+let chartTab = 'hira';
 function renderChart() {
   const known = new Set(learnedNow().kana);
-  $('chart').innerHTML = `<div class="sec"><h2>히라가나 46자</h2><p>글자를 누르면 소리를 들을 수 있어요. 배운 글자는 진하게 보여요. (${known.size}/46)</p></div>
-    <div class="grid">${KANA_ROWS.flat().map(k => k ? `<button class="cell ${known.has(k) ? '' : 'new'}" data-k="${k}"><span class="k">${k}</span><span class="r">${KANA[k][0]} · ${KANA[k][1]}</span></button>` : '<div class="cell empty"></div>').join('')}</div>`;
+  const T = { hira: ['히라가나', KANA_ROWS, 5], daku: ['탁음', DAKU_ROWS, 5], yoon: ['요음', YOON_ROWS, 3], kata: ['가타카나', KANA_ROWS.map(r => r.map(k => k && toKata(k))), 5] };
+  const [name, rows, cols] = T[chartTab], all = rows.flat().filter(Boolean), got = all.filter(k => known.has(k)).length;
+  $('chart').innerHTML = `<div class="sec"><h2>글자표</h2><p>글자를 누르면 소리를 들을 수 있어요. 배운 글자는 진하게 보여요.</p></div>
+    <div style="padding:0 14px"><div class="seg" id="chSeg" style="display:flex">${Object.entries(T).map(([k, v]) => `<button data-t="${k}" class="${chartTab === k ? 'on' : ''}" style="flex:1">${v[0]}</button>`).join('')}</div></div>
+    <div class="sec" style="padding-top:12px"><p><b>${name}</b> ${got} / ${all.length}자 배움</p></div>
+    <div class="grid" style="grid-template-columns:repeat(${cols},1fr)">${rows.flat().map(k => k ? `<button class="cell ${known.has(k) ? '' : 'new'}" data-k="${k}"><span class="k">${k}</span><span class="r">${KANA[k][0]} · ${KANA[k][1]}</span></button>` : '<div class="cell empty"></div>').join('')}</div>`;
+  $('chSeg').querySelectorAll('button').forEach(b => b.onclick = () => { chartTab = b.dataset.t; renderChart(); });
   $('chart').querySelectorAll('[data-k]').forEach(b => b.onclick = () => say(b.dataset.k));
 }
 function renderMe() {
@@ -449,7 +488,7 @@ function renderMe() {
     <div class="stats">
       <div><b>⭐ ${G.xp}</b><span>모은 경험치</span></div>
       <div><b>📚 ${G.stats.lessons}</b><span>끝낸 레슨</span></div>
-      <div><b class="jp">あ ${new Set(L.kana).size}</b><span>배운 히라가나 / 46</span></div>
+      <div><b class="jp">あア ${new Set(L.kana).size}</b><span>배운 글자</span></div>
       <div><b>📝 ${L.words.length}</b><span>배운 단어</span></div>
     </div>
     <div class="card">
@@ -489,18 +528,26 @@ $('stXp').onclick = () => go('me');
 function josa(w, a, b) { const m = [...w].reverse().find(c => c >= '가' && c <= '힣'); if (!m) return w + a + '(' + b + ')'; return w + ((m.charCodeAt(0) - 0xAC00) % 28 ? a : b); }
 const optsFrom = (ans, pool, n = 4) => shuffle([ans, ...pick(pool.filter(x => x !== ans), n - 1)]);
 const kanaSub = k => `${KANA[k][0]} · ${KANA[k][1]}`;
-function exK2R(k, pool) { return { t: 'choice', tag: '', q: '이 글자는 어떻게 읽을까요?', show: { jp: k, say: k }, opts: optsFrom(k, pool).map(x => ({ v: x, label: KANA[x][1], sub: KANA[x][0] })), ans: k, say: k, explain: `<span class="jp">${k}</span> = ${kanaSub(k)}` }; }
-function exR2K(k, pool) { return { t: 'choice', q: `'${KANA[k][1]} (${KANA[k][0]})'는 어느 글자일까요?`, opts: optsFrom(k, pool).map(x => ({ v: x, jp: x })), ans: k, say: k, explain: `<span class="jp">${k}</span> = ${kanaSub(k)}` }; }
-function exListenK(k, pool) { return { t: 'listen', q: '들리는 글자를 고르세요', opts: optsFrom(k, pool).map(x => ({ v: x, jp: x })), ans: k, say: k, explain: `<span class="jp">${k}</span> = ${kanaSub(k)}` }; }
+function kanaOpts(k, pool) {
+  const sc = isKata(k), seen = new Set([KANA[k][0]]);
+  const cand = shuffle(pool.filter(x => x !== k && isKata(x) === sc)).sort((a, b) => (b.length === k.length) - (a.length === k.length))
+    .filter(x => { const r = KANA[x][0]; if (seen.has(r)) return false; seen.add(r); return true; });
+  return shuffle([k, ...cand.slice(0, 3)]);
+}
+function exK2R(k, pool) { return { t: 'choice', tag: '', q: '이 글자는 어떻게 읽을까요?', show: { jp: k, say: k }, opts: kanaOpts(k, pool).map(x => ({ v: x, label: KANA[x][1], sub: KANA[x][0] })), ans: k, say: k, explain: `<span class="jp">${k}</span> = ${kanaSub(k)}` }; }
+function exR2K(k, pool) { return { t: 'choice', q: `'${KANA[k][1]} (${KANA[k][0]})'는 어느 ${isKata(k) ? '가타카나' : '히라가나'}일까요?`, opts: kanaOpts(k, pool).map(x => ({ v: x, jp: x })), ans: k, say: k, explain: `<span class="jp">${k}</span> = ${kanaSub(k)}` }; }
+function exListenK(k, pool) { return { t: 'listen', q: '들리는 글자를 고르세요', opts: kanaOpts(k, pool).map(x => ({ v: x, jp: x })), ans: k, say: k, explain: `<span class="jp">${k}</span> = ${kanaSub(k)}` }; }
 const wordExplain = w => `<span class="jp">${w}</span> (${WORDS[w][2]}) = ${WORDS[w][0]}`;
 function exW2M(w, pool, isNew) { return { t: 'choice', tag: isNew ? '✨ 새 단어' : '', q: '무슨 뜻일까요?', show: { jp: w, say: w, rd: isNew ? `${WORDS[w][1]} · ${WORDS[w][2]}` : '' }, opts: optsFrom(w, pool).map(x => ({ v: x, label: WORDS[x][0] })), ans: w, say: w, explain: wordExplain(w) }; }
 function exM2W(w, pool) { return { t: 'choice', q: `${josa(`'${WORDS[w][0]}'`, '을', '를')} 일본어로?`, opts: optsFrom(w, pool).map(x => ({ v: x, jp: x })), ans: w, say: w, explain: wordExplain(w) }; }
 function exListenW(w, pool) { return { t: 'listen', q: '들리는 단어를 고르세요', opts: optsFrom(w, pool).map(x => ({ v: x, jp: x, sub: WORDS[x][0] })), ans: w, say: w, explain: wordExplain(w), hideSub: true }; }
 function exSpell(w, kanaPool) {
-  const chars = [...w], extra = pick(kanaPool.filter(k => !chars.includes(k)), Math.min(3, Math.max(2, 6 - chars.length)));
+  const chars = units(w), sc = isKata(w);
+  const extra = pick(kanaPool.filter(k => k.length === 1 && isKata(k) === sc && !chars.includes(k)), Math.min(3, Math.max(2, 6 - chars.length)));
   return { t: 'build', q: '뜻에 맞게 글자를 놓아 보세요', ko: WORDS[w][0], ans: chars, tiles: shuffle([...chars, ...extra]), say: w, joiner: '', explain: wordExplain(w) };
 }
 function exMatch(items, kind) {
+  if (kind === 'kana') { const seen = new Set(); items = items.filter(x => !seen.has(KANA[x][0]) && seen.add(KANA[x][0])); }
   const pairs = items.map(x => kind === 'kana' ? [x, KANA[x][1]] : [x, WORDS[x][0]]);
   return { t: 'match', q: '짝을 맞춰 보세요', pairs };
 }
@@ -533,7 +580,7 @@ function buildLesson(i) {
     const later = [];
     for (const w of pick(W, 3)) later.push(exM2W(w, wp));
     for (const w of pick(W, 2)) later.push(canSpeak ? exListenW(w, wp) : exM2W(w, wp));
-    if (l.type === 'words') for (const w of pick(W.filter(x => x.length <= 4), 2)) later.push(exSpell(w, kp));
+    if (l.type === 'words') for (const w of pick(W.filter(x => units(x).length <= 5), 2)) later.push(exSpell(w, kp));
     ex.push(...shuffle(later), exMatch(pick(W, 5), 'word'));
   } else if (l.type === 'sentences') {
     const S = l.sents, all = L.sents;
@@ -548,7 +595,7 @@ function buildLesson(i) {
     for (const x of U.lessons) { if (x.kana) uk.push(...x.kana); if (x.words) uw.push(...x.words.map(w => w[0])); if (x.sents) us.push(...x.sents); }
     for (const k of pick(uk, 5)) ex.push([exK2R, exR2K, canSpeak ? exListenK : exK2R][Math.floor(Math.random() * 3)](k, kp));
     for (const w of pick(uw, 5)) ex.push([exW2M, exM2W, canSpeak ? exListenW : exW2M][Math.floor(Math.random() * 3)](w, wp));
-    for (const w of pick(uw.filter(x => readKana(x) && x.length <= 4), 2)) ex.push(exSpell(w, kp));
+    for (const w of pick(uw.filter(x => readKana(x) && units(x).length <= 5 && /^[\u3041-\u30FF]+$/.test(x)), 2)) ex.push(exSpell(w, kp));
     for (const s of pick(us, 3)) ex.push(exSent(s, L.sents, false));
     const shuffled = shuffle(ex);
     shuffled.push(uk.length >= 5 ? exMatch(pick(uk, 5), 'kana') : exMatch(pick(uw, 5), 'word'));
@@ -639,9 +686,15 @@ const HINTS = {
   'し': '낚싯바늘 모양', 'つ': '옆으로 누운 갈고리 — 파도처럼', 'さ': 'ち와 좌우가 반대예요', 'ち': 'さ와 좌우가 반대예요',
   'ぬ': '꼬리에 동그라미가 있어요 (め에는 없어요)', 'め': '꼬리에 동그라미가 없어요 (ぬ에는 있어요)', 'ね': 'れ와 닮았지만 끝이 동그랗게 말려요', 'れ': 'ね와 닮았지만 끝이 바깥으로 뻗어요',
   'は': '\'~은/는\' 조사로 쓰면 \'와\'로 읽어요', 'わ': 'れ·ね와 닮았지만 끝이 둥글게 닫혀요', 'を': '조사 \'~을/를\'로만 써요', 'ん': '단어 맨 앞에는 오지 않는 받침 소리',
+  'シ': '점이 왼쪽에 세로로, 마지막 획은 아래에서 위로 (ツ와 구별!)', 'ツ': '점이 위쪽에 가로로, 마지막 획은 위에서 아래로 (シ와 구별!)',
+  'ソ': '위에서 아래로 길게 내려 그어요 (ン과 구별!)', 'ン': '아래에서 위로 쳐 올려요 (ソ와 구별!)',
+  'ク': 'タ에서 점을 뺀 모양', 'タ': 'ク 안에 점이 하나', 'ヌ': 'フ에 사선 하나', 'ス': 'フ에 다리가 벌어진 모양',
+  'ル': '두 획 — 왼쪽 획과 꺾인 오른쪽 획', 'レ': '한 획으로 꺾어 올려요', 'マ': 'ア와 닮았지만 꼬리가 짧고 안쪽으로 꺾여요', 'ア': 'マ와 닮았지만 꼬리가 길게 내려가요',
+  'ワ': 'ウ에서 위 점을 뺀 모양', 'ウ': 'ワ 위에 점 하나', 'チ': 'テ와 닮았지만 위가 기울어요', 'ホ': '十 아래 양쪽에 점',
+  'じ': 'し에 ゛ — 지', 'ず': 'す에 ゛ — 즈', 'ぱ': 'は에 동그라미 ゜ — 파',
   'る': '끝이 동그랗게 말려요 (ろ는 말리지 않아요)', 'ろ': '끝이 말리지 않아요 (る는 말려요)', 'ほ': 'は에 가로줄이 하나 더 있어요', 'ま': 'ほ의 오른쪽 부분과 닮았어요',
 };
-const hintFor = k => HINTS[k] ? `<div class="hint">💡 ${HINTS[k]}</div>` : '';
+const hintFor = k => HINTS[k] ? `<div class="hint">💡 ${HINTS[k]}</div>` : k.length === 2 ? `<div class="hint">💡 <span class="jp">${k[0]}</span> 뒤에 작은 <span class="jp">${k[1]}</span>가 붙어 한 박자로 '${KANA[k][1]}'</div>` : /[\u3099-\u309C]/.test(k.normalize('NFD')) ? `<div class="hint">💡 <span class="jp">${k.normalize('NFD')[0]}</span>에 ${k.normalize('NFD')[1] === '\u309A' ? '동그라미(゜)' : '점 두 개(゛)'}를 붙인 글자</div>` : isKata(k) ? `<div class="hint">💡 히라가나 <span class="jp">${String.fromCharCode(k.charCodeAt(0) - 0x60)}</span>와 같은 소리예요</div>` : '';
 function wireSpeak(text) {
   const a = $('sp1'), b = $('sp2');
   if (a) a.onclick = () => say(text);
@@ -798,7 +851,7 @@ if (!G.stats.lessons && !G.seenHello) {
   $('mGo').onclick = () => { closeSheet(); startLesson(0); };
   $('mLater').onclick = closeSheet;
 }
-window.__nihongo = { get G() { return G; }, get S() { return S; }, get cur() { return cur; }, LESSONS, buildLesson, buildPractice, set canSpeak(v) { canSpeak = v; } };   // 테스트용
+window.__nihongo = { readKana, units, WORDS, get G() { return G; }, get S() { return S; }, get cur() { return cur; }, LESSONS, buildLesson, buildPractice, set canSpeak(v) { canSpeak = v; } };   // 테스트용
 })();
 </script>
 </body>

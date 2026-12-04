@@ -175,9 +175,22 @@
     if (P.inv > 0) P.inv -= dt;
     if (P.falling) {
       // 실외기에서 미끄러져 떨어지는 중 → 물에 빠지면 끝
+      const prevAlt = P.alt;
       P.vy += 1500 * dt;
       P.alt -= P.vy * dt;
       P.spin = (P.spin || 0) + dt * 10;
+      // 떨어지다가 아래쪽 실외기 옆면을 만나면 다시 붙잡는다
+      for (const w of walls) {
+        if (w.kind !== 'ac' || w.side !== P.side) continue;
+        const face = P.side === 'L' ? WALL + w.depth + PR + 1 : VW - WALL - w.depth - PR - 1;
+        const top = w.alt + w.h;
+        if (Math.abs(P.x - face) < PR && prevAlt >= top - 2 && P.alt <= top) {
+          P.falling = false; P.vy = 0; P.spin = 0; P.alt = top - 2; P.dest = P.side;
+          land(face, w);
+          floats.push({ x: P.x + (P.side === 'L' ? 40 : -40), alt: P.alt + 50, text: '휴~ 살았다!', color: '#ffe27a', life: 1 });
+          break;
+        }
+      }
     } else if (P.stun > 0) {
       P.stun -= dt;
       P.alt -= 170 * dt;          // 기절해서 주르륵 미끄러짐
